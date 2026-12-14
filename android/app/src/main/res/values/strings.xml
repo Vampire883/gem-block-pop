@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gem Block Pop</string>
+    <string name="title_activity_main">Gem Block Pop</string>
+    <string name="package_name">com.gemblockpop.puzzle</string>
+    <string name="custom_url_scheme">com.gemblockpop.puzzle</string>
+    <!-- Play Store launch se pehle apna asli AdMob App ID (~ wala) yahan lagayein -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
