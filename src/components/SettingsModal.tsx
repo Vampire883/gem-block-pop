@@ -137,8 +137,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
 
             <div className="text-center text-[11px] text-slate-400 pt-1">
-              {APP_CONFIG.appName} v{APP_CONFIG.version} • AdMob:{' '}
-              {APP_CONFIG.admob.useTestAds ? 'Safe Test Mode' : 'Live Production'}
+              {APP_CONFIG.appName} v{APP_CONFIG.version} • Unity Ads:{' '}
+              {APP_CONFIG.unityAds.useTestAds ? 'Test Mode' : 'Live Production'}
             </div>
           </div>
         ) : (
@@ -146,8 +146,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h3 className="text-sm font-extrabold text-amber-300">Privacy & Data Notice</h3>
             <p className="text-xs text-indigo-100 leading-relaxed">
               Gem Block Pop stores your game scores, unlocked themes, achievements, and level
-              progress locally on your device. Advertising is powered by Google AdMob in
-              accordance with Google Play Families & Data Safety policies.
+              progress locally on your device. Advertising is powered by Unity Ads in accordance
+              with App Store Data Safety & Privacy policies.
             </p>
             <a
               href={APP_CONFIG.privacyPolicyUrl}

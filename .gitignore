@@ -7,3 +7,5 @@ android/app/build
 android/build
 *.keystore
 *.jks
+*.p12
+keystore-backup/

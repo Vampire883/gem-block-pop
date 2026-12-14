@@ -1,12 +1,24 @@
-import { Capacitor } from '@capacitor/core';
-import {
-  AdMob,
-  BannerAdOptions,
-  BannerAdPosition,
-  BannerAdSize,
-  RewardAdPluginEvents,
-} from '@capacitor-community/admob';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { APP_CONFIG } from '../config/appConfig';
+
+interface UnityAdsPluginNative {
+  initialize(options: {
+    gameId: string;
+    testMode: boolean;
+    interstitialId: string;
+    rewardedId: string;
+  }): Promise<{ initialized: boolean; error?: string }>;
+  showBanner(options: { placementId: string }): Promise<void>;
+  hideBanner(): Promise<void>;
+  showInterstitial(options: {
+    placementId: string;
+  }): Promise<{ shown: boolean; rewarded: boolean; state?: string; error?: string }>;
+  showRewarded(options: {
+    placementId: string;
+  }): Promise<{ shown: boolean; rewarded: boolean; state?: string; error?: string }>;
+}
+
+const UnityAdsNative = registerPlugin<UnityAdsPluginNative>('UnityAdsPlugin');
 
 export type SimulatedAdState =
   | null
@@ -21,6 +33,7 @@ type SimListener = (state: SimulatedAdState) => void;
 
 class MonetizationService {
   private initialized = false;
+  private bannerVisible = false;
   private lastInterstitialAt = 0;
   private gamesSinceInterstitial = 0;
   private simState: SimulatedAdState = null;
@@ -37,53 +50,52 @@ class MonetizationService {
     this.listeners.forEach((fn) => fn(this.simState));
   }
 
-  private get ids() {
-    return APP_CONFIG.admob.useTestAds
-      ? APP_CONFIG.admob.testIds
-      : APP_CONFIG.admob.productionIds;
-  }
-
   public async initialize(removeAds: boolean): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
+
     if (this.initialized) {
-      if (removeAds) await this.hideBanner();
+      if (removeAds && this.bannerVisible) {
+        await this.hideBanner();
+      } else if (!removeAds && !this.bannerVisible) {
+        await this.showBanner();
+      }
       return;
     }
 
     try {
-      await AdMob.initialize({
-        initializeForTesting: APP_CONFIG.admob.useTestAds,
+      const { gameId, useTestAds, placements } = APP_CONFIG.unityAds;
+      const res = await UnityAdsNative.initialize({
+        gameId,
+        testMode: useTestAds,
+        interstitialId: placements.interstitial,
+        rewardedId: placements.rewarded,
       });
-      this.initialized = true;
-      if (!removeAds) {
+      this.initialized = Boolean(res?.initialized);
+      if (this.initialized && !removeAds) {
         await this.showBanner();
       }
     } catch (err) {
-      console.warn('AdMob init skipped or failed:', err);
+      console.warn('Unity Ads init skipped or failed:', err);
     }
   }
 
   public async showBanner(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     try {
-      const options: BannerAdOptions = {
-        adId: this.ids.banner,
-        adSize: BannerAdSize.ADAPTIVE_BANNER,
-        position: BannerAdPosition.BOTTOM_CENTER,
-        margin: 0,
-        isTesting: APP_CONFIG.admob.useTestAds,
-      };
-      await AdMob.showBanner(options);
+      await UnityAdsNative.showBanner({
+        placementId: APP_CONFIG.unityAds.placements.banner,
+      });
+      this.bannerVisible = true;
     } catch (err) {
-      console.warn('Banner error:', err);
+      console.warn('Unity Banner error:', err);
     }
   }
 
   public async hideBanner(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     try {
-      await AdMob.hideBanner();
-      await AdMob.removeBanner();
+      await UnityAdsNative.hideBanner();
+      this.bannerVisible = false;
     } catch {
       // Ignore
     }
@@ -95,9 +107,9 @@ class MonetizationService {
     this.gamesSinceInterstitial += 1;
     const now = Date.now();
     const enoughGames =
-      this.gamesSinceInterstitial >= APP_CONFIG.admob.interstitialEveryNGames;
+      this.gamesSinceInterstitial >= APP_CONFIG.unityAds.interstitialEveryNGames;
     const cooldownPassed =
-      now - this.lastInterstitialAt >= APP_CONFIG.admob.interstitialCooldownMs;
+      now - this.lastInterstitialAt >= APP_CONFIG.unityAds.interstitialCooldownMs;
 
     if (!enoughGames || !cooldownPassed) return;
 
@@ -106,13 +118,14 @@ class MonetizationService {
 
     if (Capacitor.isNativePlatform()) {
       try {
-        await AdMob.prepareInterstitial({
-          adId: this.ids.interstitial,
-          isTesting: APP_CONFIG.admob.useTestAds,
+        if (!this.initialized) {
+          await this.initialize(removeAds);
+        }
+        await UnityAdsNative.showInterstitial({
+          placementId: APP_CONFIG.unityAds.placements.interstitial,
         });
-        await AdMob.showInterstitial();
       } catch (err) {
-        console.warn('Interstitial skipped:', err);
+        console.warn('Unity Interstitial skipped:', err);
       }
       return;
     }
@@ -124,23 +137,15 @@ class MonetizationService {
   public async showRewardedAd(reason: string): Promise<boolean> {
     if (Capacitor.isNativePlatform()) {
       try {
-        let earned = false;
-        const rewardListener = await AdMob.addListener(
-          RewardAdPluginEvents.Rewarded,
-          () => {
-            earned = true;
-          }
-        );
-
-        await AdMob.prepareRewardVideoAd({
-          adId: this.ids.rewarded,
-          isTesting: APP_CONFIG.admob.useTestAds,
+        if (!this.initialized) {
+          await this.initialize(false);
+        }
+        const res = await UnityAdsNative.showRewarded({
+          placementId: APP_CONFIG.unityAds.placements.rewarded,
         });
-        await AdMob.showRewardVideoAd();
-        await rewardListener.remove();
-        return earned;
+        return Boolean(res?.rewarded);
       } catch (err) {
-        console.warn('Native Rewarded Ad error:', err);
+        console.warn('Unity Rewarded Ad error:', err);
         return false;
       }
     }

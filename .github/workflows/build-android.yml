@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -25,10 +28,9 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Install Dependencies, Generate Icons & Build Web Game
+      - name: Install Dependencies & Build Web Game
         run: |
           npm install
-          node scripts/generate-assets.mjs
           npm run build
           npx cap sync android
 
@@ -48,25 +50,28 @@ jobs:
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$SECRET_KEYSTORE_BASE64" ]; then
-            echo "$SECRET_KEYSTORE_BASE64" | base64 --decode > release-key.jks
-            export KEYSTORE_FILE="$PWD/release-key.jks"
+            echo "$SECRET_KEYSTORE_BASE64" | base64 --decode > release-key.p12
+            export KEYSTORE_FILE="$PWD/release-key.p12"
             export KEYSTORE_PASSWORD="$SECRET_KEYSTORE_PASSWORD"
             export KEY_ALIAS="$SECRET_KEY_ALIAS"
             export KEY_PASSWORD="$SECRET_KEY_PASSWORD"
           else
             keytool -genkeypair -v \
-              -keystore release-key.jks \
+              -keystore release-key.p12 \
+              -storetype PKCS12 \
               -alias gemblockpop \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass GemBlockPop2026 \
               -keypass GemBlockPop2026 \
               -dname "CN=Gem Block Pop, OU=Games, O=Studio, L=Karachi, S=SD, C=PK"
-            export KEYSTORE_FILE="$PWD/release-key.jks"
+            export KEYSTORE_FILE="$PWD/release-key.p12"
             export KEYSTORE_PASSWORD="GemBlockPop2026"
             export KEY_ALIAS="gemblockpop"
             export KEY_PASSWORD="GemBlockPop2026"
           fi
           ./gradlew assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/GemBlockPop-v1.2.0-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab app/build/outputs/bundle/release/GemBlockPop-v1.2.0-release.aab
 
       - name: Upload Ready-to-Install APKs & Play Store AAB
         uses: actions/upload-artifact@v4
@@ -74,5 +79,21 @@ jobs:
           name: GemBlockPop-Android-Builds
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/GemBlockPop-v1.2.0-release.apk
+            android/app/build/outputs/bundle/release/GemBlockPop-v1.2.0-release.aab
+
+      - name: Publish Direct Download Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0
+          name: Gem Block Pop v1.2.0 (Unity Ads Live Release)
+          body: |
+            ### Gem Block Pop v1.2.0 — Production Signed Android Build
+            - **Package ID:** `com.gemblockpop.puzzle` (`versionCode: 3`)
+            - **Monetization:** Live Unity Ads (`Game ID: 800530399` — Banner, Interstitial & Rewarded Video)
+            - **Direct Phone Install:** Download `GemBlockPop-v1.2.0-release.apk` below
+            - **Store Upload Bundle:** `GemBlockPop-v1.2.0-release.aab` / `.apk`
+          files: |
+            android/app/build/outputs/apk/release/GemBlockPop-v1.2.0-release.apk
+            android/app/build/outputs/bundle/release/GemBlockPop-v1.2.0-release.aab
+          make_latest: true

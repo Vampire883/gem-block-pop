@@ -1,7 +1,7 @@
 {
   "name": "gem-block-pop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -10,7 +10,6 @@
     "cap:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {
-    "@capacitor-community/admob": "^6.0.0",
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
     "@capacitor/haptics": "^6.0.2",

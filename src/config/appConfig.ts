@@ -1,41 +1,37 @@
 /**
  * ============================================================================
- * GEM BLOCK POP — MONETIZATION & PLAY STORE CONFIGURATION
+ * GEM BLOCK POP — UNITY ADS MONETIZATION & STORE CONFIGURATION
  * ============================================================================
- * Jab aap apna Google AdMob account bana lein, sirf `useTestAds` ko `false` karein
- * aur neeche apni asli AdMob Unit IDs paste kar dein.
- * Test ke dauran Google ki official Test IDs lagi hui hain taake aapka AdMob
- * account hamesha 100% safe rahe (No Invalid Traffic Ban!).
+ * Unity Cloud Organization: shopathr (18968569840287)
+ * Android Game ID: 800530399
+ * Live App-Ads.txt: https://vampire883.github.io/app-ads.txt
  */
 
 export const APP_CONFIG = {
   appName: 'Gem Block Pop',
   packageId: 'com.gemblockpop.puzzle',
-  version: '1.1.0',
+  version: '1.2.0',
 
-  // Play Store listing ke liye zaroori links (GitHub Pages ya Google Sites par host kar sakte hain)
-  privacyPolicyUrl: './privacy-policy.html',
-  supportEmail: 'support@gemblockpop.example.com',
+  // Official Privacy Policy & Developer Portal (Hosted free on GitHub Pages)
+  privacyPolicyUrl: 'https://vampire883.github.io/gem-block-pop/privacy-policy.html',
+  developerWebsite: 'https://vampire883.github.io',
+  supportEmail: 'shopathr@gmail.com',
 
-  admob: {
-    // Jab Play Store par live karein to ise `false` kar dein:
-    useTestAds: true,
+  unityAds: {
+    // Live Production Mode (`false` = Real Earning Unity Ads!)
+    // Agar sirf dummy test ads dekhne hon to `true` karein:
+    useTestAds: false,
 
-    // Google Official Test IDs (Safe for development & APK testing)
-    testIds: {
-      banner: 'ca-app-pub-3940256099942544/6300978111',
-      interstitial: 'ca-app-pub-3940256099942544/1033173712',
-      rewarded: 'ca-app-pub-3940256099942544/5224354917',
+    gameId: '800530399',
+    organizationCoreId: '18968569840287',
+
+    placements: {
+      banner: 'BP_Banner_Android',
+      interstitial: 'BP_Interstitial_Android',
+      rewarded: 'BP_Rewarded_Android',
     },
 
-    // Apni Real AdMob Unit IDs yahan paste karein (Play Store launch se pehle):
-    productionIds: {
-      banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/BBBBBBBBBB',
-      interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/IIIIIIIIII',
-      rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/RRRRRRRRRR',
-    },
-
-    // Play Store Friendly Ad Pacing (User pareshan na ho, retention barhe)
+    // Player-friendly Ad Pacing (High retention + steady revenue)
     interstitialEveryNGames: 2,
     interstitialCooldownMs: 75_000,
   },

@@ -14,15 +14,20 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
 
   return (
     <>
-      {/* Simulated Bottom Adaptive Banner in Browser Preview */}
+      {/* Native Android Bottom Banner Reserved Safe Slot (52px) so BannerView never covers game tray */}
+      {!isWeb && !removeAds && (
+        <div className="w-full h-[52px] shrink-0 bg-slate-950/90 border-t border-white/5" />
+      )}
+
+      {/* Simulated Bottom Banner in Browser Preview */}
       {isWeb && !removeAds && (
         <div className="w-full h-[50px] shrink-0 bg-slate-950/95 border-t border-white/10 flex items-center justify-between px-3 text-xs text-slate-300 z-30">
           <div className="flex items-center gap-2">
             <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] border border-amber-400/30">
-              AdMob Test
+              Unity Ads
             </span>
             <span className="truncate text-[11px] text-slate-300">
-              Adaptive Banner Slot (Phone APK par asli Google Ad aayega)
+              Banner Slot (Android APK mein asli Unity Ad aayega)
             </span>
           </div>
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -39,13 +44,13 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
 
             <div className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold mb-2">
               {simAd.kind === 'rewarded'
-                ? 'Google AdMob • Rewarded Video Test'
-                : 'Google AdMob • Interstitial Test'}
+                ? 'Unity Ads • Rewarded Video Preview'
+                : 'Unity Ads • Interstitial Preview'}
             </div>
 
             <h3 className="text-lg font-extrabold text-white mb-1">{simAd.reason}</h3>
             <p className="text-xs text-slate-300 mb-5">
-              Browser preview mein ye 3-second test ad hai. Android APK mein yahan real AdMob video chalegi.
+              Browser preview mein ye 3-second simulator hai. Android APK mein yahan live Unity Ads video chalegi.
             </p>
 
             {simAd.secondsLeft > 0 ? (
