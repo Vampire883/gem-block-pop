@@ -1,0 +1,213 @@
+import { GameTheme, ThemeId } from '../types/game';
+
+export const GAME_THEMES: Record<ThemeId, GameTheme> = {
+  'royal-gem': {
+    id: 'royal-gem',
+    name: 'Royal Gem',
+    subtitle: 'Glossy 3D jewels & crystal shine',
+    soundProfile: 'gem',
+    coinPrice: 0,
+    adsRequired: 0,
+    appBg: 'radial-gradient(circle at 50% 15%, #282469 0%, #131136 55%, #09081d 100%)',
+    boardBg: 'linear-gradient(180deg, #17163b 0%, #100f2b 100%)',
+    boardBorder: '#37347a',
+    emptyCellBg: 'rgba(255, 255, 255, 0.055)',
+    accentGradient: 'linear-gradient(135deg, #f59e0b 0%, #ec4899 100%)',
+    blocks: {
+      ruby: {
+        bg: 'linear-gradient(145deg, #ff6b8b 0%, #e11d48 65%, #9f1239 100%)',
+        border: '#fda4af',
+        shadow: 'inset 0 -4px 0 rgba(136,19,55,0.65), 0 3px 8px rgba(225,29,72,0.35)',
+        shine: 'rgba(255,255,255,0.42)',
+      },
+      sapphire: {
+        bg: 'linear-gradient(145deg, #60a5fa 0%, #2563eb 65%, #1e3a8a 100%)',
+        border: '#93c5fd',
+        shadow: 'inset 0 -4px 0 rgba(30,58,138,0.65), 0 3px 8px rgba(37,99,235,0.35)',
+        shine: 'rgba(255,255,255,0.42)',
+      },
+      emerald: {
+        bg: 'linear-gradient(145deg, #4ade80 0%, #16a34a 65%, #14532d 100%)',
+        border: '#86efac',
+        shadow: 'inset 0 -4px 0 rgba(20,83,45,0.65), 0 3px 8px rgba(22,163,74,0.35)',
+        shine: 'rgba(255,255,255,0.42)',
+      },
+      amber: {
+        bg: 'linear-gradient(145deg, #fde047 0%, #f59e0b 65%, #b45309 100%)',
+        border: '#fef08a',
+        shadow: 'inset 0 -4px 0 rgba(146,64,14,0.65), 0 3px 8px rgba(245,158,11,0.35)',
+        shine: 'rgba(255,255,255,0.48)',
+      },
+      amethyst: {
+        bg: 'linear-gradient(145deg, #c084fc 0%, #9333ea 65%, #581c87 100%)',
+        border: '#d8b4fe',
+        shadow: 'inset 0 -4px 0 rgba(88,28,135,0.65), 0 3px 8px rgba(147,51,234,0.35)',
+        shine: 'rgba(255,255,255,0.42)',
+      },
+      cyan: {
+        bg: 'linear-gradient(145deg, #22d3ee 0%, #0891b2 65%, #164e63 100%)',
+        border: '#67e8f9',
+        shadow: 'inset 0 -4px 0 rgba(22,78,99,0.65), 0 3px 8px rgba(8,145,178,0.35)',
+        shine: 'rgba(255,255,255,0.45)',
+      },
+    },
+  },
+
+  'classic-wood': {
+    id: 'classic-wood',
+    name: 'Classic Wood',
+    subtitle: 'Warm carved timber & relaxing knocks',
+    soundProfile: 'wood',
+    coinPrice: 350,
+    adsRequired: 2,
+    appBg: 'radial-gradient(circle at 50% 15%, #5c3a21 0%, #362011 60%, #1f1209 100%)',
+    boardBg: 'linear-gradient(180deg, #2d1a0e 0%, #211209 100%)',
+    boardBorder: '#7c4d2b',
+    emptyCellBg: 'rgba(255, 224, 185, 0.06)',
+    accentGradient: 'linear-gradient(135deg, #eab308 0%, #ea580c 100%)',
+    blocks: {
+      ruby: {
+        bg: 'linear-gradient(145deg, #d97742 0%, #b4532a 70%, #7c2d12 100%)',
+        border: '#f3a678',
+        shadow: 'inset 0 -4px 0 rgba(67,20,7,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,237,213,0.28)',
+      },
+      sapphire: {
+        bg: 'linear-gradient(145deg, #c68b59 0%, #9c6639 70%, #6c4322 100%)',
+        border: '#e2b287',
+        shadow: 'inset 0 -4px 0 rgba(60,34,14,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,237,213,0.25)',
+      },
+      emerald: {
+        bg: 'linear-gradient(145deg, #b07d4f 0%, #855832 70%, #58381e 100%)',
+        border: '#d6a97c',
+        shadow: 'inset 0 -4px 0 rgba(48,28,12,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,237,213,0.25)',
+      },
+      amber: {
+        bg: 'linear-gradient(145deg, #e7b171 0%, #c28848 70%, #8a5a26 100%)',
+        border: '#f7d29c',
+        shadow: 'inset 0 -4px 0 rgba(92,56,18,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,247,225,0.32)',
+      },
+      amethyst: {
+        bg: 'linear-gradient(145deg, #a46444 0%, #7f462c 70%, #522b19 100%)',
+        border: '#cc9172',
+        shadow: 'inset 0 -4px 0 rgba(45,20,10,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,237,213,0.24)',
+      },
+      cyan: {
+        bg: 'linear-gradient(145deg, #d49b6a 0%, #aa7144 70%, #734827 100%)',
+        border: '#eec096',
+        shadow: 'inset 0 -4px 0 rgba(68,38,16,0.7), 0 2px 5px rgba(0,0,0,0.4)',
+        shine: 'rgba(255,237,213,0.28)',
+      },
+    },
+  },
+
+  'neon-cyber': {
+    id: 'neon-cyber',
+    name: 'Neon Cyber',
+    subtitle: 'Electric synth glow & arcade pulse',
+    soundProfile: 'neon',
+    coinPrice: 500,
+    adsRequired: 3,
+    appBg: 'radial-gradient(circle at 50% 10%, #0f2942 0%, #070b19 60%, #03050c 100%)',
+    boardBg: 'linear-gradient(180deg, #091224 0%, #050a14 100%)',
+    boardBorder: '#0ea5e9',
+    emptyCellBg: 'rgba(14, 165, 233, 0.065)',
+    accentGradient: 'linear-gradient(135deg, #06b6d4 0%, #a855f7 100%)',
+    blocks: {
+      ruby: {
+        bg: 'linear-gradient(145deg, #ff2a85 0%, #be123c 100%)',
+        border: '#ff80b5',
+        shadow: '0 0 10px rgba(255,42,133,0.6), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+      sapphire: {
+        bg: 'linear-gradient(145deg, #38bdf8 0%, #0284c7 100%)',
+        border: '#bae6fd',
+        shadow: '0 0 10px rgba(56,189,248,0.6), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+      emerald: {
+        bg: 'linear-gradient(145deg, #00f5a0 0%, #059669 100%)',
+        border: '#a7f3d0',
+        shadow: '0 0 10px rgba(0,245,160,0.55), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+      amber: {
+        bg: 'linear-gradient(145deg, #facc15 0%, #ea580c 100%)',
+        border: '#fef08a',
+        shadow: '0 0 10px rgba(250,204,21,0.55), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+      amethyst: {
+        bg: 'linear-gradient(145deg, #d946ef 0%, #7e22ce 100%)',
+        border: '#f5d0fe',
+        shadow: '0 0 10px rgba(217,70,239,0.6), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+      cyan: {
+        bg: 'linear-gradient(145deg, #2dd4bf 0%, #0d9488 100%)',
+        border: '#99f6e4',
+        shadow: '0 0 10px rgba(45,212,191,0.6), inset 0 -3px 0 rgba(0,0,0,0.45)',
+        shine: 'rgba(255,255,255,0.5)',
+      },
+    },
+  },
+
+  'candy-pop': {
+    id: 'candy-pop',
+    name: 'Candy Pop',
+    subtitle: 'Sweet jelly colors loved by kids & family',
+    soundProfile: 'candy',
+    coinPrice: 450,
+    adsRequired: 2,
+    appBg: 'radial-gradient(circle at 50% 15%, #4c1d95 0%, #2e1065 55%, #170936 100%)',
+    boardBg: 'linear-gradient(180deg, #251152 0%, #1a0b3b 100%)',
+    boardBorder: '#a855f7',
+    emptyCellBg: 'rgba(255, 255, 255, 0.07)',
+    accentGradient: 'linear-gradient(135deg, #fb7185 0%, #f59e0b 100%)',
+    blocks: {
+      ruby: {
+        bg: 'linear-gradient(145deg, #ff8fab 0%, #fb6f92 65%, #e11d48 100%)',
+        border: '#ffe5ec',
+        shadow: 'inset 0 -4px 0 rgba(190,18,60,0.55), 0 3px 6px rgba(251,111,146,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+      sapphire: {
+        bg: 'linear-gradient(145deg, #7bdff2 0%, #38bdf8 65%, #0284c7 100%)',
+        border: '#e0fbfc',
+        shadow: 'inset 0 -4px 0 rgba(3,105,161,0.55), 0 3px 6px rgba(56,189,248,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+      emerald: {
+        bg: 'linear-gradient(145deg, #80ed99 0%, #38b000 65%, #15803d 100%)',
+        border: '#dcfce7',
+        shadow: 'inset 0 -4px 0 rgba(21,128,61,0.55), 0 3px 6px rgba(74,222,128,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+      amber: {
+        bg: 'linear-gradient(145deg, #ffd166 0%, #f59e0b 65%, #d97706 100%)',
+        border: '#fef9c3',
+        shadow: 'inset 0 -4px 0 rgba(180,83,9,0.55), 0 3px 6px rgba(251,191,36,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+      amethyst: {
+        bg: 'linear-gradient(145deg, #cdb4db 0%, #a855f7 65%, #7e22ce 100%)',
+        border: '#f3e8ff',
+        shadow: 'inset 0 -4px 0 rgba(107,33,168,0.55), 0 3px 6px rgba(168,85,247,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+      cyan: {
+        bg: 'linear-gradient(145deg, #64dfdf 0%, #14b8a6 65%, #0f766e 100%)',
+        border: '#ccfbf1',
+        shadow: 'inset 0 -4px 0 rgba(15,118,110,0.55), 0 3px 6px rgba(20,184,166,0.35)',
+        shine: 'rgba(255,255,255,0.55)',
+      },
+    },
+  },
+};
+
+export const THEME_LIST = Object.values(GAME_THEMES);
