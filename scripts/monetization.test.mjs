@@ -75,6 +75,7 @@ test('runtime app and rewarded IDs match Unity dashboard values', async () => {
   assert.equal(await service.showRewardedAd('Revive'), true);
   assert.equal(calls.initializeOptions.gameId, '800530399');
   assert.equal(calls.rewardedOptions.placementId, 'BP_Rewarded_Android');
+  assert.equal(calls.initializeOptions.testMode, false);
 });
 
 test('initialization failure is visible and a subsequent tap can retry', async () => {

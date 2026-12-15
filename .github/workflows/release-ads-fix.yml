@@ -1,0 +1,87 @@
+name: Signed Unity Ads Production Release
+
+on:
+  push:
+    branches: ['release/ads-fix-v1.2.3']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-ads-fix-v1.2.3
+  cancel-in-progress: false
+
+jobs:
+  android-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Run ad integration checks and build web assets
+        run: |
+          npm ci
+          node --test scripts/monetization.test.mjs
+          npm run build
+          npx cap sync android
+      - name: Build and verify production signed APK and AAB
+        working-directory: android
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SECRET_KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          export KEYSTORE_FILE="$RUNNER_TEMP/gemblockpop-release.p12"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$SECRET_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          mkdir -p release-output
+          cp app/build/outputs/apk/release/app-release.apk release-output/GemBlockPop-v1.2.3-rc1.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-output/GemBlockPop-v1.2.3-rc1.aab
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs release-output/GemBlockPop-v1.2.3-rc1.apk > release-output/signature.txt
+          grep -qi '3340951ac48a524a43daa4be1bf2ac1312fe2d5f83675ba2e39aa3b2cbfd2736' release-output/signature.txt
+          cd release-output
+          sha256sum GemBlockPop-v1.2.3-rc1.apk GemBlockPop-v1.2.3-rc1.aab > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GemBlockPop-v1.2.3-rc1
+          path: android/release-output/*
+          if-no-files-found: error
+      - name: Publish production release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.3-rc1
+          target_commitish: ${{ github.sha }}
+          name: Gem Block Pop v1.2.3-rc1 - Unity Ads Candidate
+          prerelease: true
+          make_latest: false
+          body: |
+            Gem Block Pop v1.2.3-rc1 production-config release candidate.
+            Package: com.gemblockpop.puzzle; versionCode: 6.
+            Unity Ads Android SDK 4.22.0. Game ID and all placement IDs match the Unity dashboard.
+            Rewarded ad requests wait for SDK initialization; failed loads return control to gameplay and log the complete SDK error.
+            Unity dashboard is currently set to force test ads for all devices, so this build serves test ads until that setting is changed.
+            Signed with the existing production key. This is a test candidate, not the latest production release.
+          files: |
+            android/release-output/GemBlockPop-v1.2.3-rc1.apk
+            android/release-output/GemBlockPop-v1.2.3-rc1.aab
+            android/release-output/SHA256SUMS.txt
+            android/release-output/signature.txt
