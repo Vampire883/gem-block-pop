@@ -17,6 +17,13 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
     };
   }, []);
 
+  useEffect(() => {
+    setCopied(false);
+    if (!adUi.issue) return;
+    const timeout = window.setTimeout(() => monetization.dismissIssue(), 8_000);
+    return () => window.clearTimeout(timeout);
+  }, [adUi.issue]);
+
   const isWeb = !Capacitor.isNativePlatform();
 
   return (
@@ -86,31 +93,22 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
       )}
 
       {adUi.loadingRewarded && (
-        <div role="status" className="fixed inset-0 z-[105] bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
-          <div className="rounded-3xl bg-slate-900 border border-white/15 p-6 text-center shadow-2xl">
-            <LoaderCircle className="w-8 h-8 text-emerald-300 animate-spin mx-auto mb-3" />
-            <p className="font-bold text-white">Ad load ho rahi hai…</p>
-            <p className="text-xs text-slate-300 mt-2">Internet slow ho to thora waqt lag sakta hai.</p>
+        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[105] flex justify-center p-3">
+          <div className="rounded-2xl bg-slate-900/95 border border-white/15 px-4 py-3 shadow-2xl flex items-center gap-2">
+            <LoaderCircle className="w-5 h-5 text-emerald-300 animate-spin" />
+            <p className="text-xs font-bold text-white">Ad load ho rahi hai…</p>
           </div>
         </div>
       )}
 
       {adUi.issue && (
-        <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#302044] to-[#140e2e] border border-rose-300/25 p-5 shadow-2xl">
-            <div className="flex items-center gap-2 text-rose-200 font-black mb-3">
-              <AlertTriangle className="w-5 h-5" /> Ad load nahi hui
+        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[110] flex justify-center p-3">
+          <div className="w-full max-w-sm rounded-2xl bg-[#20152f]/95 border border-rose-300/25 px-4 py-3 shadow-2xl">
+            <div className="flex items-center gap-2 text-rose-200 font-bold text-sm">
+              <AlertTriangle className="w-4 h-4 shrink-0" /> Ad abhi available nahi hai
             </div>
-            <p className="text-sm text-white font-bold mb-1">
-              {adUi.issue.stage} · {adUi.issue.code}
-            </p>
-            <p className="text-xs text-indigo-100 leading-relaxed break-words">
-              {adUi.issue.message}
-            </p>
-            {adUi.issue.placementId && (
-              <p className="text-[10px] text-slate-400 mt-2">Placement: {adUi.issue.placementId}</p>
-            )}
-            <div className="flex gap-2 mt-5">
+            <p className="text-xs text-indigo-100 mt-1">Aap game jari rakh sakte hain.</p>
+            <div className="flex gap-2 mt-2">
               <button
                 onClick={async () => {
                   const report = monetization.getDiagnosticsReport();
@@ -133,14 +131,14 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
                     setCopied(false);
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-white/10 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="pointer-events-auto flex-1 py-2 rounded-xl bg-white/10 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Report copied' : 'Copy diagnostic'}
               </button>
               <button
                 onClick={() => { setCopied(false); monetization.dismissIssue(); }}
-                className="flex-1 py-2.5 rounded-xl bg-indigo-500 text-white text-xs font-bold"
+                className="pointer-events-auto flex-1 py-2 rounded-xl bg-indigo-500 text-white text-xs font-bold"
               >
                 Theek hai
               </button>

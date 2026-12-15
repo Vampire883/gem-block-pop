@@ -19,10 +19,18 @@ const deferred = () => {
 function setup(overrides = {}) {
   const calls = { initialize: 0, banner: 0, rewarded: 0, interstitial: 0 };
   const native = {
-    initialize: async () => { calls.initialize++; return { initialized: true }; },
+    initialize: async (options) => {
+      calls.initialize++;
+      calls.initializeOptions = options;
+      return { initialized: true };
+    },
     showBanner: async () => { calls.banner++; return { loaded: true }; },
     hideBanner: async () => {},
-    showRewarded: async () => { calls.rewarded++; return completed; },
+    showRewarded: async (options) => {
+      calls.rewarded++;
+      calls.rewardedOptions = options;
+      return completed;
+    },
     showInterstitial: async () => { calls.interstitial++; return { shown: true }; },
     ...overrides,
   };
@@ -35,11 +43,14 @@ function setup(overrides = {}) {
     if (name === '../config/appConfig') return configExports;
     throw new Error(`Unexpected import: ${name}`);
   };
-  new Function('require', 'exports', 'console', serviceCode)(requireMock, exports, { info() {} });
+  const errors = [];
+  new Function('require', 'exports', 'console', serviceCode)(requireMock, exports, {
+    info() {}, error: (...args) => errors.push(args),
+  });
   const service = new exports.MonetizationService();
   let ui;
   service.subscribeUi((state) => { ui = state; });
-  return { service, calls, ui: () => ui };
+  return { service, calls, errors, ui: () => ui };
 }
 
 test('startup and rewarded tap share one initialization; a pending banner never blocks the reward', async () => {
@@ -56,6 +67,14 @@ test('startup and rewarded tap share one initialization; a pending banner never 
   await startup;
   assert.equal(await reward, true);
   assert.equal(calls.rewarded, 1);
+});
+
+test('runtime app and rewarded IDs match Unity dashboard values', async () => {
+  const { service, calls } = setup();
+  await service.initialize(false);
+  assert.equal(await service.showRewardedAd('Revive'), true);
+  assert.equal(calls.initializeOptions.gameId, '800530399');
+  assert.equal(calls.rewardedOptions.placementId, 'BP_Rewarded_Android');
 });
 
 test('initialization failure is visible and a subsequent tap can retry', async () => {
@@ -103,6 +122,36 @@ test('bridge rejection is shown and releases the request lock', async () => {
   assert.equal(ui().loadingRewarded, false);
   assert.equal(await service.showRewardedAd('Revive'), false);
   assert.equal(ui().issue.code, 'BRIDGE_ERROR');
+});
+
+test('missing-bid load failure logs the complete code, message and placement, and permits retry', async () => {
+  const message = 'adMarkup is missing; objectId is missing';
+  let requests = 0;
+  const { service, errors, ui } = setup({
+    showRewarded: async () => ++requests === 1
+      ? { shown: false, rewarded: false, stage: 'load', code: 'INVALID_ARGUMENT', error: message }
+      : completed,
+  });
+  assert.equal(await service.showRewardedAd('Revive'), false);
+  assert.equal(ui().loadingRewarded, false);
+  const logged = JSON.parse(errors.at(-1)[1]);
+  assert.equal(logged.code, 'INVALID_ARGUMENT');
+  assert.equal(logged.message, message);
+  assert.equal(logged.placementId, configExports.APP_CONFIG.unityAds.placements.rewarded);
+  service.dismissIssue();
+  assert.equal(ui().issue, null);
+  assert.equal(await service.showRewardedAd('Revive'), true);
+});
+
+test('the native SDK is never asked to load before initialization completes', async () => {
+  const init = deferred();
+  const { service, calls } = setup({ initialize: () => init.promise });
+  const reward = service.showRewardedAd('Revive');
+  assert.equal(calls.rewarded, 0);
+  assert.equal(calls.banner, 0);
+  init.resolve({ initialized: true });
+  assert.equal(await reward, true);
+  assert.equal(calls.rewarded, 1);
 });
 
 test('failed interstitials preserve eligibility; success starts cooldown', async () => {

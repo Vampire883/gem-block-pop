@@ -32,6 +32,7 @@ public class UnityAdsPlugin extends Plugin {
     private BannerView bannerView;
     private PluginCall bannerCall;
     private Runnable bannerTimeout;
+    private String bannerPlacementId;
 
     private boolean activityReady() {
         Activity activity = getActivity();
@@ -71,7 +72,11 @@ public class UnityAdsPlugin extends Plugin {
                 "Unity initialization timed out after 30 seconds. Check internet, VPN, or Private DNS.");
             main.postDelayed(initTimeout, 30_000);
             try {
-                String gameId = call.getString("gameId", "800530399");
+                String gameId = call.getString("gameId");
+                if (gameId == null || gameId.trim().isEmpty()) {
+                    finishInit(call, false, "INVALID_GAME_ID", "Unity Game ID is missing from app configuration.");
+                    return;
+                }
                 boolean testMode = Boolean.TRUE.equals(call.getBoolean("testMode", false));
                 Log.i(TAG, "initialize requested: game=" + gameId + ", clientTestMode=" + testMode);
                 UnityAds.initialize(getActivity().getApplicationContext(), gameId, testMode,
@@ -102,7 +107,12 @@ public class UnityAdsPlugin extends Plugin {
         result.put("loaded", loaded);
         result.put("code", code);
         if (!loaded) result.put("error", message);
-        Log.i(TAG, "banner " + code + ": " + message);
+        if (loaded) {
+            Log.i(TAG, "banner placementId=" + bannerPlacementId + ", code=" + code + ", message=" + message);
+        } else {
+            Log.e(TAG, "Unity banner load failed; placementId=" + bannerPlacementId
+                + ", code=" + code + ", message=" + message);
+        }
         call.resolve(result);
     }
 
@@ -129,7 +139,12 @@ public class UnityAdsPlugin extends Plugin {
             }
             try {
                 Activity activity = getActivity();
-                String placementId = call.getString("placementId", "BP_Banner_Android");
+                String placementId = call.getString("placementId");
+                bannerPlacementId = placementId;
+                if (placementId == null || placementId.trim().isEmpty()) {
+                    finishBanner(false, "MISSING_PLACEMENT_ID", "Banner placement ID is missing from app configuration.");
+                    return;
+                }
                 // Match the reserved 52dp game slot instead of an adaptive size that may exceed it.
                 UnityBannerSize size = new UnityBannerSize(320, 50);
                 BannerView view = new BannerView(activity, placementId, size);
@@ -196,7 +211,12 @@ public class UnityAdsPlugin extends Plugin {
         result.put("code", code);
         if (state != null) result.put("state", state);
         if (!shown) result.put("error", message);
-        Log.i(TAG, placementId + " " + stage + " " + code + ": " + message);
+        if ("load".equals(stage) && !"LOADED".equals(code)) {
+            Log.e(TAG, "Unity Ads load failed; placementId=" + placementId + ", stage=" + stage
+                + ", code=" + code + ", message=" + message);
+        } else {
+            Log.i(TAG, placementId + " " + stage + " " + code + ": " + message);
+        }
         call.resolve(result);
     }
 
@@ -207,7 +227,12 @@ public class UnityAdsPlugin extends Plugin {
                 return;
             }
             adCall = call;
-            String placementId = call.getString("placementId", fallbackId);
+            String placementId = call.getString("placementId");
+            if (placementId == null || placementId.trim().isEmpty()) {
+                finishAd(call, fallbackId, false, false, "load", "MISSING_PLACEMENT_ID",
+                    "Ad placement ID is missing from app configuration.", null);
+                return;
+            }
             if (!activityReady() || !UnityAds.isInitialized()) {
                 finishAd(call, placementId, false, false, "initialize", "NOT_INITIALIZED",
                     "SDK or activity is not ready. Restart the game and check internet.", null);
@@ -270,7 +295,14 @@ public class UnityAdsPlugin extends Plugin {
 
                     @Override
                     public void onUnityAdsFailedToLoad(String id, UnityAds.UnityAdsLoadError error, String message) {
-                        main.post(() -> finishAd(call, id, false, false, "load", error.name(), message, null));
+                        main.post(() -> {
+                            if (adCall != call) {
+                                Log.e(TAG, "Late Unity load failure; placementId=" + id
+                                    + ", code=" + error.name() + ", message=" + message);
+                                return;
+                            }
+                            finishAd(call, id, false, false, "load", error.name(), message, null);
+                        });
                     }
                 });
             } catch (Exception error) {
@@ -281,12 +313,12 @@ public class UnityAdsPlugin extends Plugin {
 
     @PluginMethod
     public void showInterstitial(final PluginCall call) {
-        showPlacement(call, "BP_Interstitial_Android", false);
+        showPlacement(call, "interstitial", false);
     }
 
     @PluginMethod
     public void showRewarded(final PluginCall call) {
-        showPlacement(call, "BP_Rewarded_Android", true);
+        showPlacement(call, "rewarded", true);
     }
 
     @Override

@@ -53,28 +53,28 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           mkdir -p diagnostic-output
-          cp app/build/outputs/apk/release/app-release.apk diagnostic-output/GemBlockPop-v1.2.1-diagnostic.apk
+          cp app/build/outputs/apk/release/app-release.apk diagnostic-output/GemBlockPop-v1.2.2-diagnostic.apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs diagnostic-output/GemBlockPop-v1.2.1-diagnostic.apk > diagnostic-output/signature.txt
+          "$APKSIGNER" verify --print-certs diagnostic-output/GemBlockPop-v1.2.2-diagnostic.apk > diagnostic-output/signature.txt
           grep -qi '3340951ac48a524a43daa4be1bf2ac1312fe2d5f83675ba2e39aa3b2cbfd2736' diagnostic-output/signature.txt
           cd diagnostic-output
-          sha256sum GemBlockPop-v1.2.1-diagnostic.apk > SHA256SUMS.txt
+          sha256sum GemBlockPop-v1.2.2-diagnostic.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GemBlockPop-v1.2.1-diagnostic
+          name: GemBlockPop-v1.2.2-diagnostic
           path: android/diagnostic-output/*
           if-no-files-found: error
       - name: Publish separate testing download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.1-diagnostic
+          tag_name: v1.2.2-diagnostic
           target_commitish: ${{ github.sha }}
-          name: Gem Block Pop v1.2.1 - Ad Diagnostic (Test Ads)
+          name: Gem Block Pop v1.2.2 - Ad Diagnostic (Test Ads)
           prerelease: true
           make_latest: false
           body: |
-            Testing update for diagnosing Unity Ads initialization, loading and display failures.
-            Package: com.gemblockpop.puzzle; versionCode: 4.
+            Unity Ads Android SDK 4.22.0 update and ad-load diagnostics.
+            Package: com.gemblockpop.puzzle; versionCode: 5.
             Signed with the existing production key, so it can update v1.2.0 without uninstalling.
             Test ads are enabled. This build is for testing and does not earn ad revenue.
             Tap Watch Ad; if the ad fails, capture the displayed error or copy the diagnostic report.

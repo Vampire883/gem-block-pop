@@ -88,7 +88,11 @@ export class MonetizationService {
   private record(stage: string, code: string, message: string, placementId?: string): AdIssue {
     const issue = { stage, code, message, placementId, at: new Date().toISOString() };
     this.diagnostics = [...this.diagnostics.slice(-11), issue];
-    console.info('[GemBlockPop Ads]', issue);
+    if (['STARTED', 'READY', 'LOADED', 'SHOWN', 'COMPLETED'].includes(code)) {
+      console.info('[GemBlockPop Ads]', JSON.stringify(issue));
+    } else {
+      console.error('[GemBlockPop Ads]', JSON.stringify(issue));
+    }
     return issue;
   }
 

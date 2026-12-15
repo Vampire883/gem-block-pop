@@ -143,7 +143,6 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     useSaved ? initialClassicSession!.usedRevive : false
   );
   const [showReviveModal, setShowReviveModal] = useState(false);
-  const [reviveAdLoading, setReviveAdLoading] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
   const [levelWon, setLevelWon] = useState(false);
   const [doubledWinCoins, setDoubledWinCoins] = useState(false);
@@ -785,14 +784,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   };
 
   const handleWatchAdRevive = async () => {
-    if (reviveAdLoading) return;
-    setReviveAdLoading(true);
-    try {
-      const ok = await monetization.showRewardedAd('Second Chance — Clear Center 4x4');
-      if (ok) executeRevive();
-    } finally {
-      setReviveAdLoading(false);
-    }
+    const ok = await monetization.showRewardedAd('Second Chance — Clear Center 4x4');
+    if (ok) executeRevive();
   };
 
   const handleCoinRevive = () => {
@@ -1247,11 +1240,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
             <div className="space-y-2.5">
               <button
-                disabled={reviveAdLoading}
                 onClick={handleWatchAdRevive}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition disabled:opacity-60"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition"
               >
-                <Film className="w-4 h-4" /> {reviveAdLoading ? 'Ad load ho rahi hai…' : 'Revive Free (Watch Ad)'}
+                <Film className="w-4 h-4" /> Revive Free (Watch Ad)
               </button>
 
               <button
