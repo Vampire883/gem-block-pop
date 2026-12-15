@@ -1,21 +1,30 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { APP_CONFIG } from '../config/appConfig';
 
+interface AdResult {
+  shown: boolean;
+  rewarded: boolean;
+  state?: string;
+  error?: string;
+  code?: string;
+  stage?: string;
+}
+
 interface UnityAdsPluginNative {
   initialize(options: {
     gameId: string;
     testMode: boolean;
     interstitialId: string;
     rewardedId: string;
-  }): Promise<{ initialized: boolean; error?: string }>;
-  showBanner(options: { placementId: string }): Promise<void>;
+  }): Promise<{ initialized: boolean; error?: string; code?: string }>;
+  showBanner(options: { placementId: string }): Promise<{ loaded: boolean; error?: string; code?: string }>;
   hideBanner(): Promise<void>;
   showInterstitial(options: {
     placementId: string;
-  }): Promise<{ shown: boolean; rewarded: boolean; state?: string; error?: string }>;
+  }): Promise<AdResult>;
   showRewarded(options: {
     placementId: string;
-  }): Promise<{ shown: boolean; rewarded: boolean; state?: string; error?: string }>;
+  }): Promise<AdResult>;
 }
 
 const UnityAdsNative = registerPlugin<UnityAdsPluginNative>('UnityAdsPlugin');
@@ -31,14 +40,77 @@ export type SimulatedAdState =
 
 type SimListener = (state: SimulatedAdState) => void;
 
-class MonetizationService {
+export interface AdIssue {
+  stage: string;
+  code: string;
+  message: string;
+  placementId?: string;
+  at: string;
+}
+
+export interface AdUiState {
+  loadingRewarded: boolean;
+  issue: AdIssue | null;
+}
+
+export class MonetizationService {
   private initialized = false;
+  private initialization: Promise<void> | null = null;
+  private initializationIssue: AdIssue | null = null;
+  private removeAds = false;
+  private fullScreenBusy = false;
+  private bannerRequest: Promise<void> | null = null;
   private bannerVisible = false;
   private lastInterstitialAt = 0;
   private gamesSinceInterstitial = 0;
   private simState: SimulatedAdState = null;
   private listeners = new Set<SimListener>();
   private timer: number | null = null;
+  private ui: AdUiState = { loadingRewarded: false, issue: null };
+  private uiListeners = new Set<(state: AdUiState) => void>();
+  private diagnostics: AdIssue[] = [];
+
+  public subscribeUi(listener: (state: AdUiState) => void): () => void {
+    this.uiListeners.add(listener);
+    listener(this.ui);
+    return () => this.uiListeners.delete(listener);
+  }
+
+  private updateUi(patch: Partial<AdUiState>) {
+    this.ui = { ...this.ui, ...patch };
+    this.uiListeners.forEach((listener) => listener(this.ui));
+  }
+
+  public dismissIssue() {
+    this.updateUi({ issue: null });
+  }
+
+  private record(stage: string, code: string, message: string, placementId?: string): AdIssue {
+    const issue = { stage, code, message, placementId, at: new Date().toISOString() };
+    this.diagnostics = [...this.diagnostics.slice(-11), issue];
+    console.info('[GemBlockPop Ads]', issue);
+    return issue;
+  }
+
+  private errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  public getDiagnosticsReport(): string {
+    return JSON.stringify({
+      appVersion: APP_CONFIG.version,
+      platform: Capacitor.getPlatform(),
+      pluginAvailable: Capacitor.isPluginAvailable('UnityAdsPlugin'),
+      sdkInitialized: this.initialized,
+      clientRequestsTestAds: APP_CONFIG.unityAds.useTestAds,
+      note: 'Dashboard test-mode overrides are not reported by the SDK here.',
+      gameId: APP_CONFIG.unityAds.gameId,
+      placements: APP_CONFIG.unityAds.placements,
+      forcedAdsDisabled: this.removeAds,
+      bannerLoaded: this.bannerVisible,
+      recentEvents: this.diagnostics,
+    }, null, 2);
+  }
 
   public subscribe(listener: SimListener): () => void {
     this.listeners.add(listener);
@@ -51,19 +123,33 @@ class MonetizationService {
   }
 
   public async initialize(removeAds: boolean): Promise<void> {
+    this.removeAds = removeAds;
     if (!Capacitor.isNativePlatform()) return;
 
-    if (this.initialized) {
-      if (removeAds && this.bannerVisible) {
-        await this.hideBanner();
-      } else if (!removeAds && !this.bannerVisible) {
-        await this.showBanner();
+    // App startup, theme changes, and a rewarded tap can all arrive together.
+    // They must share one SDK initialization instead of racing each other.
+    if (!this.initialized) {
+      if (!this.initialization) {
+        this.initialization = this.initializeSdk().finally(() => {
+          this.initialization = null;
+        });
       }
-      return;
+      await this.initialization;
     }
 
+    if (!this.initialized) return;
+    if (this.removeAds) {
+      if (this.bannerVisible || this.bannerRequest) await this.hideBanner();
+    } else if (!this.bannerVisible) {
+      // A slow/no-fill banner must not hold up a rewarded ad request.
+      void this.showBanner();
+    }
+  }
+
+  private async initializeSdk(): Promise<void> {
     try {
       const { gameId, useTestAds, placements } = APP_CONFIG.unityAds;
+      this.record('initialize', 'STARTED', 'Initializing Unity Ads.');
       const res = await UnityAdsNative.initialize({
         gameId,
         testMode: useTestAds,
@@ -71,23 +157,35 @@ class MonetizationService {
         rewardedId: placements.rewarded,
       });
       this.initialized = Boolean(res?.initialized);
-      if (this.initialized && !removeAds) {
-        await this.showBanner();
+      if (this.initialized) {
+        this.initializationIssue = null;
+        this.record('initialize', 'READY', 'Unity Ads initialized.');
+      } else {
+        this.initializationIssue = this.record('initialize', res?.code || 'INIT_FAILED',
+          res?.error || 'Unity Ads did not initialize.');
       }
     } catch (err) {
-      console.warn('Unity Ads init skipped or failed:', err);
+      this.initializationIssue = this.record('initialize', 'BRIDGE_ERROR', this.errorMessage(err));
     }
   }
 
   public async showBanner(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform() || !this.initialized || this.removeAds) return;
+    if (this.bannerRequest) return this.bannerRequest;
+    this.bannerRequest = this.loadBanner().finally(() => { this.bannerRequest = null; });
+    return this.bannerRequest;
+  }
+
+  private async loadBanner(): Promise<void> {
+    const placement = APP_CONFIG.unityAds.placements.banner;
     try {
-      await UnityAdsNative.showBanner({
-        placementId: APP_CONFIG.unityAds.placements.banner,
-      });
-      this.bannerVisible = true;
+      const res = await UnityAdsNative.showBanner({ placementId: placement });
+      this.bannerVisible = Boolean(res?.loaded) && !this.removeAds;
+      this.record('banner', res?.loaded ? 'LOADED' : res?.code || 'LOAD_FAILED',
+        res?.error || (res?.loaded ? 'Banner loaded.' : 'Banner was not loaded.'), placement);
     } catch (err) {
-      console.warn('Unity Banner error:', err);
+      this.bannerVisible = false;
+      this.record('banner', 'BRIDGE_ERROR', this.errorMessage(err), placement);
     }
   }
 
@@ -102,7 +200,8 @@ class MonetizationService {
   }
 
   public async maybeShowInterstitial(removeAds: boolean): Promise<void> {
-    if (removeAds) return;
+    this.removeAds = removeAds;
+    if (removeAds || this.fullScreenBusy) return;
 
     this.gamesSinceInterstitial += 1;
     const now = Date.now();
@@ -113,45 +212,78 @@ class MonetizationService {
 
     if (!enoughGames || !cooldownPassed) return;
 
-    this.gamesSinceInterstitial = 0;
-    this.lastInterstitialAt = now;
-
+    this.fullScreenBusy = true;
     if (Capacitor.isNativePlatform()) {
       try {
-        if (!this.initialized) {
-          await this.initialize(removeAds);
-        }
-        await UnityAdsNative.showInterstitial({
+        if (!this.initialized) await this.initialize(removeAds);
+        if (!this.initialized) return;
+        const res = await UnityAdsNative.showInterstitial({
           placementId: APP_CONFIG.unityAds.placements.interstitial,
         });
+        this.record(res?.stage || 'interstitial', res?.shown ? 'SHOWN' : res?.code || 'AD_FAILED',
+          res?.error || (res?.shown ? 'Interstitial completed.' : 'Interstitial unavailable.'),
+          APP_CONFIG.unityAds.placements.interstitial);
+        // Failed requests must not consume a successful-display cooldown.
+        if (res?.shown) {
+          this.gamesSinceInterstitial = 0;
+          this.lastInterstitialAt = Date.now();
+        }
       } catch (err) {
-        console.warn('Unity Interstitial skipped:', err);
+        this.record('interstitial', 'BRIDGE_ERROR', this.errorMessage(err));
+      } finally {
+        this.fullScreenBusy = false;
       }
       return;
     }
 
     // Browser preview simulator
-    await this.runBrowserSim('interstitial', 'Game Break Interstitial', 2);
+    try {
+      await this.runBrowserSim('interstitial', 'Game Break Interstitial', 2);
+      this.gamesSinceInterstitial = 0;
+      this.lastInterstitialAt = Date.now();
+    } finally {
+      this.fullScreenBusy = false;
+    }
   }
 
   public async showRewardedAd(reason: string): Promise<boolean> {
+    // Returning false to a second tap avoids issuing two requests/rewards.
+    if (this.fullScreenBusy) return false;
+    this.fullScreenBusy = true;
     if (Capacitor.isNativePlatform()) {
+      this.updateUi({ loadingRewarded: true, issue: null });
       try {
+        if (!this.initialized) await this.initialize(this.removeAds);
         if (!this.initialized) {
-          await this.initialize(false);
+          this.updateUi({ issue: this.initializationIssue });
+          return false;
         }
         const res = await UnityAdsNative.showRewarded({
           placementId: APP_CONFIG.unityAds.placements.rewarded,
         });
-        return Boolean(res?.rewarded);
+        const completed = Boolean(res?.shown && res?.rewarded && res?.state === 'COMPLETED');
+        const issue = this.record(res?.stage || 'rewarded',
+          completed ? 'COMPLETED' : res?.code || (res?.shown ? 'SKIPPED' : 'AD_FAILED'),
+          res?.error || (completed ? 'Rewarded ad completed.' : res?.shown
+            ? 'Ad closed before completion. No reward was granted.' : 'Unity did not show the ad.'),
+          APP_CONFIG.unityAds.placements.rewarded);
+        if (!completed) this.updateUi({ issue });
+        return completed;
       } catch (err) {
-        console.warn('Unity Rewarded Ad error:', err);
+        this.updateUi({ issue: this.record('rewarded', 'BRIDGE_ERROR', this.errorMessage(err)) });
         return false;
+      } finally {
+        this.fullScreenBusy = false;
+        this.updateUi({ loadingRewarded: false });
       }
     }
 
     // Browser preview interactive simulator (3 seconds)
-    return this.runBrowserSim('rewarded', reason, 3);
+    try {
+      return await this.runBrowserSim('rewarded', reason, 3);
+    } finally {
+      this.fullScreenBusy = false;
+    }
   }
 
   private runBrowserSim(

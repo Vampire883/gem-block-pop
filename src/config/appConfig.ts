@@ -10,7 +10,7 @@
 export const APP_CONFIG = {
   appName: 'Gem Block Pop',
   packageId: 'com.gemblockpop.puzzle',
-  version: '1.2.0',
+  version: '1.2.1-diagnostic',
 
   // Official Privacy Policy & Developer Portal (Hosted free on GitHub Pages)
   privacyPolicyUrl: 'https://vampire883.github.io/gem-block-pop/privacy-policy.html',
@@ -18,9 +18,8 @@ export const APP_CONFIG = {
   supportEmail: 'shopathr@gmail.com',
 
   unityAds: {
-    // Live Production Mode (`false` = Real Earning Unity Ads!)
-    // Agar sirf dummy test ads dekhne hon to `true` karein:
-    useTestAds: false,
+    // Diagnostic build: only test ads; dashboard overrides may also apply.
+    useTestAds: true,
 
     gameId: '800530399',
     organizationCoreId: '18968569840287',

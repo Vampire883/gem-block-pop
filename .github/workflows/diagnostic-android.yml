@@ -1,0 +1,81 @@
+name: Signed Android Ad Diagnostic
+
+on:
+  push:
+    branches: ['diagnostics/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnostic-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Check ad behavior and build web assets
+        run: |
+          npm ci
+          node --test scripts/monetization.test.mjs
+          npm run build
+          npx cap sync android
+      - name: Build using the existing production signing key
+        working-directory: android
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SECRET_KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          export KEYSTORE_FILE="$RUNNER_TEMP/gemblockpop-release.p12"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$SECRET_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p diagnostic-output
+          cp app/build/outputs/apk/release/app-release.apk diagnostic-output/GemBlockPop-v1.2.1-diagnostic.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs diagnostic-output/GemBlockPop-v1.2.1-diagnostic.apk > diagnostic-output/signature.txt
+          grep -qi '3340951ac48a524a43daa4be1bf2ac1312fe2d5f83675ba2e39aa3b2cbfd2736' diagnostic-output/signature.txt
+          cd diagnostic-output
+          sha256sum GemBlockPop-v1.2.1-diagnostic.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GemBlockPop-v1.2.1-diagnostic
+          path: android/diagnostic-output/*
+          if-no-files-found: error
+      - name: Publish separate testing download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.1-diagnostic
+          target_commitish: ${{ github.sha }}
+          name: Gem Block Pop v1.2.1 - Ad Diagnostic (Test Ads)
+          prerelease: true
+          make_latest: false
+          body: |
+            Testing update for diagnosing Unity Ads initialization, loading and display failures.
+            Package: com.gemblockpop.puzzle; versionCode: 4.
+            Signed with the existing production key, so it can update v1.2.0 without uninstalling.
+            Test ads are enabled. This build is for testing and does not earn ad revenue.
+            Tap Watch Ad; if the ad fails, capture the displayed error or copy the diagnostic report.
+          files: android/diagnostic-output/*
