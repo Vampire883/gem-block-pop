@@ -53,35 +53,34 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/GemBlockPop-v1.2.3-rc1.apk
-          cp app/build/outputs/bundle/release/app-release.aab release-output/GemBlockPop-v1.2.3-rc1.aab
+          cp app/build/outputs/apk/release/app-release.apk release-output/GemBlockPop-v1.2.3-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-output/GemBlockPop-v1.2.3-release.aab
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs release-output/GemBlockPop-v1.2.3-rc1.apk > release-output/signature.txt
+          "$APKSIGNER" verify --print-certs release-output/GemBlockPop-v1.2.3-release.apk > release-output/signature.txt
           grep -qi '3340951ac48a524a43daa4be1bf2ac1312fe2d5f83675ba2e39aa3b2cbfd2736' release-output/signature.txt
           cd release-output
-          sha256sum GemBlockPop-v1.2.3-rc1.apk GemBlockPop-v1.2.3-rc1.aab > SHA256SUMS.txt
+          sha256sum GemBlockPop-v1.2.3-release.apk GemBlockPop-v1.2.3-release.aab > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GemBlockPop-v1.2.3-rc1
+          name: GemBlockPop-v1.2.3-release
           path: android/release-output/*
           if-no-files-found: error
       - name: Publish production release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.3-rc1
+          tag_name: v1.2.3
           target_commitish: ${{ github.sha }}
-          name: Gem Block Pop v1.2.3-rc1 - Unity Ads Candidate
-          prerelease: true
-          make_latest: false
+          name: Gem Block Pop v1.2.3 - Unity Ads Fix
+          prerelease: false
+          make_latest: true
           body: |
-            Gem Block Pop v1.2.3-rc1 production-config release candidate.
+            Gem Block Pop v1.2.3 production release.
             Package: com.gemblockpop.puzzle; versionCode: 6.
             Unity Ads Android SDK 4.22.0. Game ID and all placement IDs match the Unity dashboard.
-            Rewarded ad requests wait for SDK initialization; failed loads return control to gameplay and log the complete SDK error.
-            Unity dashboard is currently set to force test ads for all devices, so this build serves test ads until that setting is changed.
-            Signed with the existing production key. This is a test candidate, not the latest production release.
+            Production ads are enabled. Rewarded ad requests wait for SDK initialization; failed loads return control to gameplay and log the complete SDK error.
+            Signed with the existing production key.
           files: |
-            android/release-output/GemBlockPop-v1.2.3-rc1.apk
-            android/release-output/GemBlockPop-v1.2.3-rc1.aab
+            android/release-output/GemBlockPop-v1.2.3-release.apk
+            android/release-output/GemBlockPop-v1.2.3-release.aab
             android/release-output/SHA256SUMS.txt
             android/release-output/signature.txt

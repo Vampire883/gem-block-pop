@@ -10,7 +10,7 @@
 export const APP_CONFIG = {
   appName: 'Gem Block Pop',
   packageId: 'com.gemblockpop.puzzle',
-  version: '1.2.3-rc1',
+  version: '1.2.3',
 
   // Official Privacy Policy & Developer Portal (Hosted free on GitHub Pages)
   privacyPolicyUrl: 'https://vampire883.github.io/gem-block-pop/privacy-policy.html',
