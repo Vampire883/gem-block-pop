@@ -10,12 +10,10 @@ interface AdResult {
   stage?: string;
 }
 
-interface UnityAdsPluginNative {
+interface AdMobPluginNative {
   initialize(options: {
-    gameId: string;
+    appId: string;
     testMode: boolean;
-    interstitialId: string;
-    rewardedId: string;
   }): Promise<{ initialized: boolean; error?: string; code?: string }>;
   showBanner(options: { placementId: string }): Promise<{ loaded: boolean; error?: string; code?: string }>;
   hideBanner(): Promise<void>;
@@ -27,7 +25,7 @@ interface UnityAdsPluginNative {
   }): Promise<AdResult>;
 }
 
-const UnityAdsNative = registerPlugin<UnityAdsPluginNative>('UnityAdsPlugin');
+const AdMobNative = registerPlugin<AdMobPluginNative>('AdMobPlugin');
 
 export type SimulatedAdState =
   | null
@@ -104,12 +102,14 @@ export class MonetizationService {
     return JSON.stringify({
       appVersion: APP_CONFIG.version,
       platform: Capacitor.getPlatform(),
-      pluginAvailable: Capacitor.isPluginAvailable('UnityAdsPlugin'),
+      pluginAvailable: Capacitor.isPluginAvailable('AdMobPlugin'),
       sdkInitialized: this.initialized,
-      clientRequestsTestAds: APP_CONFIG.unityAds.useTestAds,
-      note: 'Dashboard test-mode overrides are not reported by the SDK here.',
-      gameId: APP_CONFIG.unityAds.gameId,
-      placements: APP_CONFIG.unityAds.placements,
+      clientRequestsTestAds: APP_CONFIG.admob.testMode,
+      provider: 'Google AdMob',
+      note: 'This build uses Google demo ad units. Browser previews are simulations, not native SDK verification.',
+      appId: APP_CONFIG.admob.appId,
+      rewardedAdUnitId: APP_CONFIG.admob.rewardedAdUnitId,
+      productionRewardedAdUnitId: APP_CONFIG.admob.productionRewardedAdUnitId,
       forcedAdsDisabled: this.removeAds,
       bannerLoaded: this.bannerVisible,
       recentEvents: this.diagnostics,
@@ -152,21 +152,19 @@ export class MonetizationService {
 
   private async initializeSdk(): Promise<void> {
     try {
-      const { gameId, useTestAds, placements } = APP_CONFIG.unityAds;
-      this.record('initialize', 'STARTED', 'Initializing Unity Ads.');
-      const res = await UnityAdsNative.initialize({
-        gameId,
-        testMode: useTestAds,
-        interstitialId: placements.interstitial,
-        rewardedId: placements.rewarded,
+      const { appId, testMode } = APP_CONFIG.admob;
+      this.record('initialize', 'STARTED', 'Initializing Google AdMob with demo ad units.');
+      const res = await AdMobNative.initialize({
+        appId,
+        testMode,
       });
       this.initialized = Boolean(res?.initialized);
       if (this.initialized) {
         this.initializationIssue = null;
-        this.record('initialize', 'READY', 'Unity Ads initialized.');
+        this.record('initialize', 'READY', 'Google AdMob initialized.');
       } else {
         this.initializationIssue = this.record('initialize', res?.code || 'INIT_FAILED',
-          res?.error || 'Unity Ads did not initialize.');
+          res?.error || 'Google AdMob did not initialize.');
       }
     } catch (err) {
       this.initializationIssue = this.record('initialize', 'BRIDGE_ERROR', this.errorMessage(err));
@@ -181,9 +179,9 @@ export class MonetizationService {
   }
 
   private async loadBanner(): Promise<void> {
-    const placement = APP_CONFIG.unityAds.placements.banner;
+    const placement = APP_CONFIG.admob.bannerAdUnitId;
     try {
-      const res = await UnityAdsNative.showBanner({ placementId: placement });
+      const res = await AdMobNative.showBanner({ placementId: placement });
       this.bannerVisible = Boolean(res?.loaded) && !this.removeAds;
       this.record('banner', res?.loaded ? 'LOADED' : res?.code || 'LOAD_FAILED',
         res?.error || (res?.loaded ? 'Banner loaded.' : 'Banner was not loaded.'), placement);
@@ -196,7 +194,7 @@ export class MonetizationService {
   public async hideBanner(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     try {
-      await UnityAdsNative.hideBanner();
+      await AdMobNative.hideBanner();
       this.bannerVisible = false;
     } catch {
       // Ignore
@@ -210,9 +208,9 @@ export class MonetizationService {
     this.gamesSinceInterstitial += 1;
     const now = Date.now();
     const enoughGames =
-      this.gamesSinceInterstitial >= APP_CONFIG.unityAds.interstitialEveryNGames;
+      this.gamesSinceInterstitial >= APP_CONFIG.admob.interstitialEveryNGames;
     const cooldownPassed =
-      now - this.lastInterstitialAt >= APP_CONFIG.unityAds.interstitialCooldownMs;
+      now - this.lastInterstitialAt >= APP_CONFIG.admob.interstitialCooldownMs;
 
     if (!enoughGames || !cooldownPassed) return;
 
@@ -221,12 +219,12 @@ export class MonetizationService {
       try {
         if (!this.initialized) await this.initialize(removeAds);
         if (!this.initialized) return;
-        const res = await UnityAdsNative.showInterstitial({
-          placementId: APP_CONFIG.unityAds.placements.interstitial,
+        const res = await AdMobNative.showInterstitial({
+          placementId: APP_CONFIG.admob.interstitialAdUnitId,
         });
         this.record(res?.stage || 'interstitial', res?.shown ? 'SHOWN' : res?.code || 'AD_FAILED',
           res?.error || (res?.shown ? 'Interstitial completed.' : 'Interstitial unavailable.'),
-          APP_CONFIG.unityAds.placements.interstitial);
+          APP_CONFIG.admob.interstitialAdUnitId);
         // Failed requests must not consume a successful-display cooldown.
         if (res?.shown) {
           this.gamesSinceInterstitial = 0;
@@ -250,7 +248,7 @@ export class MonetizationService {
     }
   }
 
-  public async showRewardedAd(reason: string): Promise<boolean> {
+  public async showRewardedAd(reason: string, continueOnFailure = false): Promise<boolean> {
     // Returning false to a second tap avoids issuing two requests/rewards.
     if (this.fullScreenBusy) return false;
     this.fullScreenBusy = true;
@@ -260,22 +258,23 @@ export class MonetizationService {
         if (!this.initialized) await this.initialize(this.removeAds);
         if (!this.initialized) {
           this.updateUi({ issue: this.initializationIssue });
-          return false;
+          return continueOnFailure;
         }
-        const res = await UnityAdsNative.showRewarded({
-          placementId: APP_CONFIG.unityAds.placements.rewarded,
+        const res = await AdMobNative.showRewarded({
+          placementId: APP_CONFIG.admob.rewardedAdUnitId,
         });
         const completed = Boolean(res?.shown && res?.rewarded && res?.state === 'COMPLETED');
         const issue = this.record(res?.stage || 'rewarded',
           completed ? 'COMPLETED' : res?.code || (res?.shown ? 'SKIPPED' : 'AD_FAILED'),
           res?.error || (completed ? 'Rewarded ad completed.' : res?.shown
-            ? 'Ad closed before completion. No reward was granted.' : 'Unity did not show the ad.'),
-          APP_CONFIG.unityAds.placements.rewarded);
+            ? 'Ad closed before completion. No reward was granted.' : 'AdMob did not show the ad.'),
+          APP_CONFIG.admob.rewardedAdUnitId);
         if (!completed) this.updateUi({ issue });
-        return completed;
+        // A failed load may permit a revive, but never creates optional bonus currency.
+        return completed || (continueOnFailure && !res?.shown && Boolean(res?.error || res?.code));
       } catch (err) {
         this.updateUi({ issue: this.record('rewarded', 'BRIDGE_ERROR', this.errorMessage(err)) });
-        return false;
+        return continueOnFailure;
       } finally {
         this.fullScreenBusy = false;
         this.updateUi({ loadingRewarded: false });

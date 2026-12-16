@@ -1,5 +1,6 @@
 import { APP_CONFIG } from '../config/appConfig';
 import { PlayerProfile, SavedClassicSession } from '../types/game';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../data/board';
 
 const STORAGE_KEY = 'gem_block_pop_profile_v1';
 const CLASSIC_SAVE_KEY = 'gem_block_pop_classic_session_v2';
@@ -44,9 +45,18 @@ export function loadProfile(): PlayerProfile {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PROFILE };
     const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
+    if (parsed.removeAds) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, removeAds: false }));
+      } catch {
+        // The in-memory entitlement is still revoked if storage is full.
+      }
+    }
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
+      // Previous releases exposed a test toggle. No verified payment provider exists yet.
+      removeAds: false,
       powerUps: {
         ...DEFAULT_PROFILE.powerUps,
         ...(parsed.powerUps || {}),
@@ -67,7 +77,7 @@ export function loadProfile(): PlayerProfile {
 
 export function saveProfile(profile: PlayerProfile): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...profile, removeAds: false }));
   } catch {
     // Ignore storage quota issues
   }
@@ -78,7 +88,10 @@ export function loadSavedClassicSession(): SavedClassicSession | null {
     const raw = localStorage.getItem(CLASSIC_SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedClassicSession;
-    if (!parsed || !Array.isArray(parsed.board) || parsed.board.length !== 10) {
+    if (!parsed || !Array.isArray(parsed.board) || parsed.board.length !== BOARD_ROWS ||
+        parsed.board.some((row) => !Array.isArray(row) || row.length !== BOARD_COLUMNS) ||
+        !Array.isArray(parsed.tray) || parsed.tray.length !== 3 ||
+        !parsed.tray.some((piece) => piece !== null)) {
       return null;
     }
     return parsed;

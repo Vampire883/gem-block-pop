@@ -72,6 +72,8 @@ export const BlockTile: React.FC<BlockTileProps> = ({
 
   return (
     <div
+      data-testid="block-tile"
+      data-color={effectiveColor}
       style={{
         width: sizePx ? `${sizePx}px` : '100%',
         height: sizePx ? `${sizePx}px` : '100%',

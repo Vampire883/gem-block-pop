@@ -1,5 +1,6 @@
 import { BlockColorId, GemTargetType, LevelDefinition } from '../types/game';
 import { BLOCK_COLORS } from './shapes';
+import { BOARD_ROWS } from './board';
 
 function getChapterName(id: number): string {
   if (id <= 12) return 'Crystal Meadows';
@@ -146,7 +147,19 @@ function buildLevels(): LevelDefinition[] {
     }
   }
 
-  return levels;
+  // Remap the original 10x10 patterns into six rows without dropping gems or ice.
+  return levels.map((level) => {
+    const occupied = new Set<string>();
+    return {
+      ...level,
+      presetCells: level.presetCells.map((cell) => {
+        let r = Math.round(cell.r * (BOARD_ROWS - 1) / 9);
+        while (occupied.has(`${r},${cell.c}`)) r = (r + 1) % BOARD_ROWS;
+        occupied.add(`${r},${cell.c}`);
+        return { ...cell, r };
+      }),
+    };
+  });
 }
 
 export const ADVENTURE_LEVELS: LevelDefinition[] = buildLevels();

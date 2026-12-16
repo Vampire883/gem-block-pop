@@ -9,6 +9,7 @@ import { GameScreen } from './components/GameScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { SettingsModal } from './components/SettingsModal';
 import { ShopModal } from './components/ShopModal';
+import { VipModal } from './components/VipModal';
 import { SpinWheelModal } from './components/SpinWheelModal';
 import { monetization } from './services/monetization';
 import { sound } from './services/sound';
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
   const [gameSessionKey, setGameSessionKey] = useState(1);
 
   const [showShop, setShowShop] = useState(false);
+  const [showVip, setShowVip] = useState(false);
   const [showAdventure, setShowAdventure] = useState(false);
   const [showDaily, setShowDaily] = useState(false);
   const [showWheel, setShowWheel] = useState(false);
@@ -83,6 +85,10 @@ export const App: React.FC = () => {
   // Handle Android hardware Back button / Escape gracefully!
   useEffect(() => {
     const closeTopLayer = (): boolean => {
+      if (showVip) {
+        setShowVip(false);
+        return true;
+      }
       if (showSettings) {
         setShowSettings(false);
         return true;
@@ -138,6 +144,7 @@ export const App: React.FC = () => {
       document.removeEventListener('backbutton', onBackButton);
     };
   }, [
+    showVip,
     showSettings,
     showAchievements,
     showWheel,
@@ -249,7 +256,7 @@ export const App: React.FC = () => {
   return (
     <div
       style={{ background: activeTheme.appBg }}
-      className="h-[100dvh] w-screen flex flex-col overflow-hidden text-white"
+      className="app-shell w-screen flex flex-col overflow-hidden text-white"
     >
       {screen === 'home' ? (
         <HomeScreen
@@ -322,12 +329,14 @@ export const App: React.FC = () => {
           onUnlockThemeAd={handleUnlockThemeAd}
           onBuyPowerUp={handleBuyPowerUp}
           onWatchAdForCoins={handleWatchAdForCoins}
-          onToggleVipRemoveAds={() => {
+          onOpenVip={() => {
             sound.tap();
-            updateProfile((prev) => ({ ...prev, removeAds: !prev.removeAds }));
+            setShowVip(true);
           }}
         />
       )}
+
+      {showVip && <VipModal onClose={() => setShowVip(false)} />}
 
       {showAdventure && (
         <AdventureModal

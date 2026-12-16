@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { APP_CONFIG } from '../config/appConfig';
+import { monetization } from '../services/monetization';
 import { PlayerProfile } from '../types/game';
 
 interface SettingsModalProps {
@@ -31,7 +32,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#211e52] to-[#110f2b] border border-white/15 p-5 shadow-2xl animate-popIn">
+      <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl bg-gradient-to-b from-[#211e52] to-[#110f2b] border border-white/15 p-5 shadow-2xl animate-popIn">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-black text-white">Settings & Guide</h2>
           <button
@@ -111,16 +112,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* How to Play */}
             <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-400/20 space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300 uppercase">
-                <HelpCircle className="w-4 h-4" /> Kaise Khelein (All Ages)
+                <HelpCircle className="w-4 h-4" /> How to Play
               </div>
               <p className="text-xs text-indigo-100 leading-relaxed">
-                1. Neeche se blocks utha kar 10x10 board par rakhein.
+                1. Drag pieces from the tray onto the 10x6 board.
                 <br />
-                2. Poori seedhi ya aari line bharne par blocks pop ho jayenge!
+                2. Fill a complete row or column to clear blocks.
                 <br />
-                3. Lagataar lines todne par <b>Combo Bonus</b> aur <b>Coins</b> milte hain.
+                3. Clear consecutive lines to earn <b>Combo Bonuses</b> and <b>Coins</b>.
                 <br />
-                4. Mushkil waqt mein <b>Hammer</b>, <b>Bomb</b>, <b>Rotate</b> ya <b>Tray</b> use karein!
+                4. Use <b>Hammer</b>, <b>Bomb</b>, <b>Rotate</b>, or <b>Fresh Tray</b> when you need help.
               </p>
             </div>
 
@@ -136,17 +137,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>View →</span>
             </button>
 
+            <button
+              onClick={() => { void monetization.showRewardedAd('AdMob Demo Ad Test'); }}
+              className="w-full p-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold"
+            >
+              Test Rewarded Ad
+            </button>
             <div className="text-center text-[11px] text-slate-400 pt-1">
-              {APP_CONFIG.appName} v{APP_CONFIG.version} • Unity Ads:{' '}
-              {APP_CONFIG.unityAds.useTestAds ? 'Test Mode' : 'Live Production'}
+              {APP_CONFIG.appName} v{APP_CONFIG.version} • Google AdMob:{' '}
+              {APP_CONFIG.admob.testMode ? 'Test Mode' : 'Live Ads'}
             </div>
           </div>
-        ) : (
+          ) : (
           <div className="space-y-3">
             <h3 className="text-sm font-extrabold text-amber-300">Privacy & Data Notice</h3>
             <p className="text-xs text-indigo-100 leading-relaxed">
               Gem Block Pop stores your game scores, unlocked themes, achievements, and level
-              progress locally on your device. Advertising is powered by Unity Ads in accordance
+              progress locally on your device. Advertising is powered by Google AdMob in accordance
               with App Store Data Safety & Privacy policies.
             </p>
             <a

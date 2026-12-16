@@ -23,7 +23,7 @@ interface ShopModalProps {
   onUnlockThemeAd: (id: ThemeId) => void;
   onBuyPowerUp: (type: keyof PowerUpInventory) => void;
   onWatchAdForCoins: () => void;
-  onToggleVipRemoveAds: () => void;
+  onOpenVip: () => void;
 }
 
 export const ShopModal: React.FC<ShopModalProps> = ({
@@ -34,7 +34,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   onUnlockThemeAd,
   onBuyPowerUp,
   onWatchAdForCoins,
-  onToggleVipRemoveAds,
+  onOpenVip,
 }) => {
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
@@ -221,26 +221,26 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             </div>
           </div>
 
-          {/* VIP / Remove Ads (IAP Ready) */}
+          {/* Payment availability is shown before any entitlement can be granted. */}
           <div className="p-3.5 rounded-2xl bg-gradient-to-r from-purple-600/30 to-pink-600/30 border border-purple-400/40 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Crown className="w-6 h-6 text-amber-300 shrink-0" />
               <div>
                 <div className="text-sm font-black text-white">Remove Forced Ads (VIP)</div>
                 <div className="text-[11px] text-purple-200">
-                  Banner & Interstitial ads hatayein (Google Play Billing ready)
+                  Remove banner and interstitial ads
                 </div>
               </div>
             </div>
             <button
-              onClick={onToggleVipRemoveAds}
+              onClick={onOpenVip}
               className={`px-3 py-2 rounded-xl font-black text-xs shrink-0 ${
                 profile.removeAds
                   ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/40'
                   : 'bg-white text-purple-950'
               }`}
             >
-              {profile.removeAds ? 'VIP Active' : 'Test VIP'}
+              {profile.removeAds ? 'VIP Active' : 'Get VIP'}
             </button>
           </div>
         </div>

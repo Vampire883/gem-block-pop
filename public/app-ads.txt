@@ -1,3 +1,4 @@
+google.com, pub-4579198601894923, DIRECT, f08c47fec0942fa0
 adwmg.com, 159512, RESELLER, c9688a22012618e7
 appads.in, 106246, RESELLER
 appnexus.com, 11826, RESELLER, f5ab79cb980f11d1

@@ -69,13 +69,14 @@ test('startup and rewarded tap share one initialization; a pending banner never 
   assert.equal(calls.rewarded, 1);
 });
 
-test('runtime app and rewarded IDs match Unity dashboard values', async () => {
+test('AdMob uses the supplied App ID and Google demo units in test mode', async () => {
   const { service, calls } = setup();
   await service.initialize(false);
   assert.equal(await service.showRewardedAd('Revive'), true);
-  assert.equal(calls.initializeOptions.gameId, '800530399');
-  assert.equal(calls.rewardedOptions.placementId, 'BP_Rewarded_Android');
-  assert.equal(calls.initializeOptions.testMode, false);
+  assert.equal(calls.initializeOptions.appId, 'ca-app-pub-4579198601894923~5947832681');
+  assert.equal(calls.rewardedOptions.placementId, 'ca-app-pub-3940256099942544/5224354917');
+  assert.equal(calls.initializeOptions.testMode, true);
+  assert.equal(configExports.APP_CONFIG.admob.productionRewardedAdUnitId, 'ca-app-pub-4579198601894923/9559628844');
 });
 
 test('initialization failure is visible and a subsequent tap can retry', async () => {
@@ -138,7 +139,7 @@ test('missing-bid load failure logs the complete code, message and placement, an
   const logged = JSON.parse(errors.at(-1)[1]);
   assert.equal(logged.code, 'INVALID_ARGUMENT');
   assert.equal(logged.message, message);
-  assert.equal(logged.placementId, configExports.APP_CONFIG.unityAds.placements.rewarded);
+  assert.equal(logged.placementId, configExports.APP_CONFIG.admob.rewardedAdUnitId);
   service.dismissIssue();
   assert.equal(ui().issue, null);
   assert.equal(await service.showRewardedAd('Revive'), true);
@@ -158,7 +159,7 @@ test('the native SDK is never asked to load before initialization completes', as
 test('failed interstitials preserve eligibility; success starts cooldown', async () => {
   let attempts = 0;
   const { service } = setup({ showInterstitial: async () => ({ shown: ++attempts > 1 }) });
-  const threshold = configExports.APP_CONFIG.unityAds.interstitialEveryNGames;
+  const threshold = configExports.APP_CONFIG.admob.interstitialEveryNGames;
   for (let i = 0; i < threshold; i++) await service.maybeShowInterstitial(false);
   assert.equal(attempts, 1);
   await service.maybeShowInterstitial(false);
@@ -175,4 +176,22 @@ test('remove-ads preference survives rewarded retries and still allows optional 
   assert.equal(calls.banner, 0);
   assert.equal(calls.interstitial, 0);
   assert.equal(JSON.parse(service.getDiagnosticsReport()).forcedAdsDisabled, true);
+});
+
+test('failed ad permits a revive without granting a bonus purchase or currency reward', async () => {
+  const response = { shown: false, rewarded: false, stage: 'load', code: 'LOAD_TIMEOUT', error: 'Timed out' };
+  const { service, ui } = setup({ showRewarded: async () => response });
+  assert.equal(await service.showRewardedAd('Free coins'), false);
+  assert.equal(await service.showRewardedAd('Revive', true), true);
+  assert.equal(ui().loadingRewarded, false);
+  assert.equal(ui().issue.code, 'LOAD_TIMEOUT');
+});
+
+test('failed initialization and rejected bridge release a revive; skipping a shown ad does not', async () => {
+  const noInit = setup({ initialize: async () => ({ initialized: false, code: 'INIT_TIMEOUT' }) });
+  assert.equal(await noInit.service.showRewardedAd('Revive', true), true);
+  const rejected = setup({ showRewarded: async () => { throw new Error('Offline'); } });
+  assert.equal(await rejected.service.showRewardedAd('Revive', true), true);
+  const skipped = setup({ showRewarded: async () => ({ shown: true, rewarded: false, state: 'SKIPPED' }) });
+  assert.equal(await skipped.service.showRewardedAd('Revive', true), false);
 });

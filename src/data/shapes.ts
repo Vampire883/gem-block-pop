@@ -173,12 +173,13 @@ export function rotateMatrixClockwise(matrix: number[][]): number[][] {
 }
 
 export function canPlaceMatrixAnywhere(board: BoardGrid, matrix: number[][]): boolean {
-  const size = board.length;
+  const rows = board.length;
+  const columns = board[0]?.length || 0;
   const pRows = matrix.length;
   const pCols = matrix[0].length;
 
-  for (let r = 0; r <= size - pRows; r++) {
-    for (let c = 0; c <= size - pCols; c++) {
+  for (let r = 0; r <= rows - pRows; r++) {
+    for (let c = 0; c <= columns - pCols; c++) {
       let fits = true;
       for (let pr = 0; pr < pRows && fits; pr++) {
         for (let pc = 0; pc < pCols; pc++) {
@@ -200,11 +201,12 @@ export function canPlaceAt(
   startR: number,
   startC: number
 ): boolean {
-  const size = board.length;
+  const rows = board.length;
+  const columns = board[0]?.length || 0;
   const pRows = matrix.length;
   const pCols = matrix[0].length;
 
-  if (startR < 0 || startC < 0 || startR + pRows > size || startC + pCols > size) {
+  if (startR < 0 || startC < 0 || startR + pRows > rows || startC + pCols > columns) {
     return false;
   }
 

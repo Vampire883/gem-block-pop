@@ -118,7 +118,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
         </div>
 
         <p className="text-xs text-indigo-200 mb-4">
-          Rozana Free Spin karein aur Coins, Bombs ya Jackpot jeetein!
+          Spin daily to win coins, bombs, or the jackpot!
         </p>
 
         {/* Wheel Container */}
@@ -162,7 +162,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
         {/* Won Banner */}
         {wonSlice && (
           <div className="my-3 py-2 px-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-black text-sm animate-bounce">
-            🎉 Mubarak! You won: {wonSlice.label}
+            🎉 Congratulations! You won: {wonSlice.label}
           </div>
         )}
 
@@ -187,7 +187,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
             </button>
           ) : (
             <div className="py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold text-indigo-200">
-              Aaj ke saare spins mukammal! Kal naye spins milenge.
+              All spins used today. Come back tomorrow for more!
             </div>
           )}
         </div>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { APP_CONFIG } from '../config/appConfig';
 import { ADVENTURE_LEVELS } from '../data/levels';
+import { BOARD_COLUMNS as GRID_SIZE, BOARD_ROWS as GRID_ROWS, createEmptyBoard, findCompletedLines, getBoardLayout } from '../data/board';
 import {
   canPlaceAt,
   canPlaceMatrixAnywhere,
@@ -38,17 +39,11 @@ import {
 import { BlockTile, GemBadge } from './BlockTile';
 import { BurstCell, ParticleLayer, ParticleLayerHandle } from './ParticleLayer';
 
-const GRID_SIZE = 10;
-
-function createEmptyBoard(): BoardGrid {
-  return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-}
-
 function buildLevelBoard(level?: LevelDefinition): BoardGrid {
   const b = createEmptyBoard();
   if (!level) return b;
   level.presetCells.forEach((cell) => {
-    if (cell.r >= 0 && cell.r < GRID_SIZE && cell.c >= 0 && cell.c < GRID_SIZE) {
+    if (cell.r >= 0 && cell.r < GRID_ROWS && cell.c >= 0 && cell.c < GRID_SIZE) {
       b[cell.r][cell.c] = {
         color: cell.color,
         gem: cell.gem,
@@ -148,21 +143,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [doubledWinCoins, setDoubledWinCoins] = useState(false);
 
   const boardRef = useRef<HTMLDivElement | null>(null);
+  const boardSpaceRef = useRef<HTMLDivElement | null>(null);
   const particleRef = useRef<ParticleLayerHandle | null>(null);
   const bannerIdRef = useRef(1);
-  const [boardPx, setBoardPx] = useState(420);
+  const [boardLayout, setBoardLayout] = useState(() => getBoardLayout(320, 200));
+  const boardPx = boardLayout.width;
 
   // Measure board size dynamically
   useEffect(() => {
     const updateSize = () => {
-      if (boardRef.current) {
-        setBoardPx(boardRef.current.getBoundingClientRect().width);
+      if (boardSpaceRef.current) {
+        const rect = boardSpaceRef.current.getBoundingClientRect();
+        setBoardLayout(getBoardLayout(rect.width, rect.height - 8));
       }
     };
     updateSize();
     const ro =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null;
-    if (ro && boardRef.current) ro.observe(boardRef.current);
+    if (ro && boardSpaceRef.current) ro.observe(boardSpaceRef.current);
     window.addEventListener('resize', updateSize);
     return () => {
       ro?.disconnect();
@@ -255,7 +253,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       }
 
       if (levelDef.goal.clearIce) {
-        for (let r = 0; r < GRID_SIZE; r++) {
+        for (let r = 0; r < GRID_ROWS; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
             if (nextBoard[r][c]?.ice && nextBoard[r][c]!.ice! > 0) return false;
           }
@@ -304,21 +302,21 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       }
     }
 
-    for (let r = 0; r < GRID_SIZE; r++) {
+    for (let r = 0; r < GRID_ROWS; r++) {
       if (temp[r].every((cell) => cell !== null)) {
         for (let c = 0; c < GRID_SIZE; c++) coords.add(`${r},${c}`);
       }
     }
     for (let c = 0; c < GRID_SIZE; c++) {
       let full = true;
-      for (let r = 0; r < GRID_SIZE; r++) {
+      for (let r = 0; r < GRID_ROWS; r++) {
         if (temp[r][c] === null) {
           full = false;
           break;
         }
       }
       if (full) {
-        for (let r = 0; r < GRID_SIZE; r++) coords.add(`${r},${c}`);
+        for (let r = 0; r < GRID_ROWS; r++) coords.add(`${r},${c}`);
       }
     }
     return coords;
@@ -344,22 +342,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         }
       }
 
-      const fullRows: number[] = [];
-      const fullCols: number[] = [];
-
-      for (let r = 0; r < GRID_SIZE; r++) {
-        if (nextBoard[r].every((cell) => cell !== null)) fullRows.push(r);
-      }
-      for (let c = 0; c < GRID_SIZE; c++) {
-        let full = true;
-        for (let r = 0; r < GRID_SIZE; r++) {
-          if (nextBoard[r][c] === null) {
-            full = false;
-            break;
-          }
-        }
-        if (full) fullCols.push(c);
-      }
+      const { rows: fullRows, columns: fullCols } = findCompletedLines(nextBoard);
 
       const totalLines = fullRows.length + fullCols.length;
       let earnedScore = placedCells * 10;
@@ -379,7 +362,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           for (let c = 0; c < GRID_SIZE; c++) toProcess.add(`${r},${c}`);
         });
         fullCols.forEach((c) => {
-          for (let r = 0; r < GRID_SIZE; r++) toProcess.add(`${r},${c}`);
+          for (let r = 0; r < GRID_ROWS; r++) toProcess.add(`${r},${c}`);
         });
 
         setClearingCoords(toProcess);
@@ -522,18 +505,18 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     (clientX: number, clientY: number, offsetY: number, piece: PieceInstance) => {
       if (!boardRef.current) return null;
       const rect = boardRef.current.getBoundingClientRect();
-      const pad = 6;
-      const innerWidth = rect.width - pad * 2;
-      const cellSize = innerWidth / GRID_SIZE;
-
-      const pieceWidthPx = piece.matrix[0].length * cellSize;
-      const pieceHeightPx = piece.matrix.length * cellSize;
+      const pad = 8;
+      const gap = 2.5;
+      const cellSize = (rect.width - pad * 2 - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+      const stride = cellSize + gap;
+      const pieceWidthPx = piece.matrix[0].length * stride - gap;
+      const pieceHeightPx = piece.matrix.length * stride - gap;
 
       const topLeftX = clientX - pieceWidthPx / 2;
       const topLeftY = clientY + offsetY - pieceHeightPx / 2;
 
-      const c = Math.round((topLeftX - (rect.left + pad)) / cellSize);
-      const r = Math.round((topLeftY - (rect.top + pad)) / cellSize);
+      const c = Math.round((topLeftX - (rect.left + pad)) / stride);
+      const r = Math.round((topLeftY - (rect.top + pad)) / stride);
 
       if (canPlaceAt(board, piece.matrix, r, c)) {
         return { r, c };
@@ -718,7 +701,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         for (let dc = -1; dc <= 1; dc++) {
           const nr = r + dr;
           const nc = c + dc;
-          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && nextBoard[nr][nc]) {
+          if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_SIZE && nextBoard[nr][nc]) {
             const target = nextBoard[nr][nc]!;
             burstCells.push({ r: nr, c: nc, color: target.color });
             if (target.gem) {
@@ -761,11 +744,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     }
   };
 
-  // Revive Logic (Clear Center 4x4 on 10x10 -> r: 3..6, c: 3..6)
+  // Clear the center 4x4 area on the 10-column, 6-row board.
   const executeRevive = () => {
     const nextBoard = board.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
     const burstCells: BurstCell[] = [];
-    for (let r = 3; r <= 6; r++) {
+    for (let r = 1; r <= 4; r++) {
       for (let c = 3; c <= 6; c++) {
         if (nextBoard[r][c]) {
           burstCells.push({ r, c, color: nextBoard[r][c]!.color });
@@ -784,7 +767,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   };
 
   const handleWatchAdRevive = async () => {
-    const ok = await monetization.showRewardedAd('Second Chance — Clear Center 4x4');
+    const ok = await monetization.showRewardedAd('Second Chance: Clear Center 4x4', true);
     if (ok) executeRevive();
   };
 
@@ -816,7 +799,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     setActiveTool('none');
   };
 
-  const cellPx = Math.max(20, Math.floor((boardPx - 14) / GRID_SIZE) - 2);
+  const cellPx = boardLayout.cell;
 
   return (
     <div className="flex-1 flex flex-col justify-between px-2.5 py-2 max-w-[560px] w-full mx-auto relative select-none min-h-0">
@@ -918,22 +901,29 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       {activeTool !== 'none' && (
         <div className="mt-1 py-1 px-3 rounded-xl bg-rose-500/30 border border-rose-400 text-center text-xs font-extrabold text-rose-100 animate-pulse shrink-0">
           {activeTool === 'hammer'
-            ? '🔨 Board par kisi 1 block ko tap kar ke todein!'
-            : '💣 Board par kisi bhi block ko tap karein (3x3 Blast)!'}
+            ? '🔨 Tap a block to break it.'
+            : '💣 Tap a block to clear a 3x3 area.'}
         </div>
       )}
 
-      {/* Expanded 10x10 Play Area Box */}
-      <div className="flex-1 min-h-0 flex items-center justify-center py-1">
+      {/* Measure the available space instead of relying on modern viewport CSS support. */}
+      <div ref={boardSpaceRef} className="flex-1 min-h-[90px] flex items-center justify-center py-1">
         <div
           ref={boardRef}
           style={{
-            width: 'min(95vw, calc(100dvh - 228px), 520px)',
-            height: 'min(95vw, calc(100dvh - 228px), 520px)',
+            width: boardLayout.width,
+            height: boardLayout.height,
+            gridTemplateColumns: `repeat(${GRID_SIZE}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
             background: theme.boardBg,
             borderColor: activeTool !== 'none' ? '#fb7185' : theme.boardBorder,
           }}
-          className={`rounded-2xl border-2 p-[6px] grid grid-cols-10 grid-rows-10 gap-[2.5px] shadow-2xl relative ${
+          role="grid"
+          aria-label="Game board: 10 columns, 6 rows"
+          aria-colcount={GRID_SIZE}
+          aria-rowcount={GRID_ROWS}
+          data-testid="game-board"
+          className={`shrink-0 rounded-2xl border-2 p-[6px] grid gap-[2.5px] shadow-2xl relative ${
             shaking ? 'animate-boardShake' : ''
           }`}
         >
@@ -964,6 +954,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               return (
                 <div
                   key={coordKey}
+                  role="gridcell"
+                  aria-label={`Row ${r + 1}, column ${c + 1}`}
                   onClick={() => handleBoardCellTap(r, c)}
                   style={{ background: theme.emptyCellBg }}
                   className={`rounded-[5px] relative ${
@@ -996,7 +988,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           )}
 
           {/* 60fps Canvas Shatter Particles */}
-          <ParticleLayer ref={particleRef} boardPx={boardPx} />
+          <ParticleLayer ref={particleRef} boardPx={boardPx} boardHeight={boardLayout.height} />
 
           {/* Floating Combo / Score Banner */}
           {banner && (
@@ -1018,11 +1010,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       <div className="shrink-0 space-y-1.5">
         {!profile.tutorialSeen && score === 0 && (
           <div className="text-center text-[11px] font-extrabold text-amber-200 animate-pulse">
-            👆 Neeche se koi bhi block utha kar 10x10 board par rakhein!
+            👆 Drag a piece onto the 10x6 board.
           </div>
         )}
 
-        <div className="h-[76px] rounded-2xl bg-black/30 border border-white/10 px-2 py-1 grid grid-cols-3 items-center justify-items-center">
+        <div data-testid="piece-tray" className="h-[76px] rounded-2xl bg-black/30 border border-white/10 px-2 py-1 grid grid-cols-3 items-center justify-items-center">
           {tray.map((piece, idx) => {
             if (!piece) {
               return <div key={idx} className="w-full h-full" />;
@@ -1037,6 +1029,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             return (
               <div
                 key={piece.uid}
+                data-testid="tray-piece"
+                aria-label={`Piece ${idx + 1}`}
+                style={{ touchAction: 'none' }}
                 onPointerDown={(e) => handleStartDrag(e, idx, piece)}
                 className={`w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
                   isBeingDragged ? 'opacity-15' : fits ? 'opacity-100' : 'opacity-40'
@@ -1178,7 +1173,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               Get {powerUpPrompt} Power-Up!
             </h3>
             <p className="text-xs text-indigo-200 mb-4">
-              Free video ad dekh kar turant +1 {powerUpPrompt} haasil karein!
+              Watch a video ad to get one free {powerUpPrompt} power-up.
             </p>
             <div className="space-y-2.5">
               <button
@@ -1235,7 +1230,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             </div>
             <h2 className="text-2xl font-black text-white mb-1">Second Chance?</h2>
             <p className="text-xs text-indigo-200 mb-5">
-              Center 4x4 blocks clear karein aur 3 naye blocks ke sath apna score bacha lein!
+              Clear the center 4x4 area and keep your score with a fresh set of pieces.
             </p>
 
             <div className="space-y-2.5">

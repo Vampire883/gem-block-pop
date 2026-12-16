@@ -34,8 +34,8 @@ const COLOR_HEX: Record<BlockColorId, string[]> = {
 
 export const ParticleLayer = React.forwardRef<
   ParticleLayerHandle,
-  { boardPx: number }
->(({ boardPx }, ref) => {
+  { boardPx: number; boardHeight?: number }
+>(({ boardPx, boardHeight = boardPx }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<Particle[]>([]);
   const rafRef = useRef<number | null>(null);
@@ -94,13 +94,14 @@ export const ParticleLayer = React.forwardRef<
   useImperativeHandle(ref, () => ({
     emitCells: (cells: BurstCell[], gridSize: number) => {
       if (!boardPx || cells.length === 0) return;
-      const cellSpan = boardPx / gridSize;
+      const cellWidth = boardPx / gridSize;
+      const cellHeight = boardHeight / 6;
       // Cap particle count so low-end devices stay locked at 60fps
       const perCell = cells.length > 16 ? 4 : 6;
 
       cells.forEach(({ r, c, color }) => {
-        const cx = (c + 0.5) * cellSpan;
-        const cy = (r + 0.5) * cellSpan;
+        const cx = (c + 0.5) * cellWidth;
+        const cy = (r + 0.5) * cellHeight;
         const palette = COLOR_HEX[color] || COLOR_HEX.amber;
 
         for (let i = 0; i < perCell; i++) {
@@ -134,7 +135,7 @@ export const ParticleLayer = React.forwardRef<
     <canvas
       ref={canvasRef}
       width={boardPx}
-      height={boardPx}
+      height={boardHeight}
       className="pointer-events-none absolute inset-0 z-30"
     />
   );

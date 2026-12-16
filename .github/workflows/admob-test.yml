@@ -1,0 +1,90 @@
+name: AdMob 1.3.0 signed test APK
+
+on:
+  push:
+    branches: ['release/admob-test-v1.3.0']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Web build and regression checks
+        run: |
+          npm ci
+          node --test scripts/*.test.mjs
+          npm run build
+          npx cap sync android
+      - name: Build using existing signing key and verify package
+        working-directory: android
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SECRET_KEYSTORE_BASE64"
+          export KEYSTORE_FILE="$RUNNER_TEMP/gem-release.p12"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$SECRET_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease assembleDebug assembleDebugAndroidTest --no-daemon
+          mkdir -p qa-output
+          cp app/build/outputs/apk/release/app-release.apk qa-output/GemBlockPop-v1.3.0-admob-test.apk
+          cp app/build/outputs/bundle/release/app-release.aab qa-output/GemBlockPop-v1.3.0-admob-test.aab
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs qa-output/GemBlockPop-v1.3.0-admob-test.apk > qa-output/signature.txt
+          grep -qi '3340951ac48a524a43daa4be1bf2ac1312fe2d5f83675ba2e39aa3b2cbfd2736' qa-output/signature.txt
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          "$AAPT" dump badging qa-output/GemBlockPop-v1.3.0-admob-test.apk > qa-output/package-info.txt
+          grep "package: name='com.gemblockpop.puzzle' versionCode='7' versionName='1.3.0'" qa-output/package-info.txt
+          cd qa-output
+          sha256sum *.apk *.aab > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GemBlockPop-v1.3.0-admob-test
+          path: android/qa-output/*
+          if-no-files-found: error
+      - name: Allow Android emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify native AdMob load and show on emulator
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class com.gemblockpop.puzzle.AdMobSmokeTest com.gemblockpop.puzzle.test/androidx.test.runner.AndroidJUnitRunner > android/qa-output/native-test.txt
+            adb logcat -d -s GemBlockPopAds > android/qa-output/admob-logcat.txt
+            adb exec-out run-as com.gemblockpop.puzzle cat cache/admob-native.png > android/qa-output/android-screen.png
+            grep -q 'AdMob LOADED' android/qa-output/admob-logcat.txt
+            grep -q 'AdMob SHOWED' android/qa-output/admob-logcat.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GemBlockPop-v1.3.0-native-evidence
+          path: android/qa-output/
+          if-no-files-found: warn

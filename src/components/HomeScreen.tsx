@@ -166,7 +166,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           GEM BLOCK <span className="text-amber-300">POP</span>
         </h1>
         <p className="text-xs text-indigo-200 mt-0.5">
-          10x10 Brain-Relaxing Puzzle for All Ages
+          10x6 Block Puzzle for All Ages
         </p>
 
         {/* High Score Trophy */}

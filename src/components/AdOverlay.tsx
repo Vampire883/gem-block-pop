@@ -38,10 +38,10 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
         <div className="w-full h-[50px] shrink-0 bg-slate-950/95 border-t border-white/10 flex items-center justify-between px-3 text-xs text-slate-300 z-30">
           <div className="flex items-center gap-2">
             <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] border border-amber-400/30">
-              Unity Ads
+              Ad preview
             </span>
             <span className="truncate text-[11px] text-slate-300">
-              Banner Slot (Android APK mein asli Unity Ad aayega)
+              Banner preview
             </span>
           </div>
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -58,13 +58,13 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
 
             <div className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold mb-2">
               {simAd.kind === 'rewarded'
-                ? 'Unity Ads • Rewarded Video Preview'
-                : 'Unity Ads • Interstitial Preview'}
+                ? 'Rewarded Ad Preview'
+                : 'Interstitial Ad Preview'}
             </div>
 
             <h3 className="text-lg font-extrabold text-white mb-1">{simAd.reason}</h3>
             <p className="text-xs text-slate-300 mb-5">
-              Browser preview mein ye 3-second simulator hai. Android APK mein yahan live Unity Ads video chalegi.
+              This is a browser simulation. The Android test build uses Google demo ads.
             </p>
 
             {simAd.secondsLeft > 0 ? (
@@ -96,7 +96,7 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[105] flex justify-center p-3">
           <div className="rounded-2xl bg-slate-900/95 border border-white/15 px-4 py-3 shadow-2xl flex items-center gap-2">
             <LoaderCircle className="w-5 h-5 text-emerald-300 animate-spin" />
-            <p className="text-xs font-bold text-white">Ad load ho rahi hai…</p>
+            <p className="text-xs font-bold text-white">Loading ad...</p>
           </div>
         </div>
       )}
@@ -105,9 +105,9 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
         <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-[110] flex justify-center p-3">
           <div className="w-full max-w-sm rounded-2xl bg-[#20152f]/95 border border-rose-300/25 px-4 py-3 shadow-2xl">
             <div className="flex items-center gap-2 text-rose-200 font-bold text-sm">
-              <AlertTriangle className="w-4 h-4 shrink-0" /> Ad abhi available nahi hai
+              <AlertTriangle className="w-4 h-4 shrink-0" /> Ad unavailable
             </div>
-            <p className="text-xs text-indigo-100 mt-1">Aap game jari rakh sakte hain.</p>
+            <p className="text-xs text-indigo-100 mt-1">You can keep playing.</p>
             <div className="flex gap-2 mt-2">
               <button
                 onClick={async () => {
@@ -140,7 +140,7 @@ export const AdOverlay: React.FC<{ removeAds: boolean }> = ({ removeAds }) => {
                 onClick={() => { setCopied(false); monetization.dismissIssue(); }}
                 className="pointer-events-auto flex-1 py-2 rounded-xl bg-indigo-500 text-white text-xs font-bold"
               >
-                Theek hai
+                Continue
               </button>
             </div>
           </div>

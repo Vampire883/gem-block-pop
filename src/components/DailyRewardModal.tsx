@@ -35,7 +35,7 @@ export const DailyRewardModal: React.FC<DailyRewardModalProps> = ({
         </div>
 
         <p className="text-xs text-indigo-200 mb-4">
-          Rozana game kholein aur free Coins + Power-ups jeetein!
+          Play every day to earn free coins and power-ups!
         </p>
 
         <div className="grid grid-cols-3 gap-2.5 mb-4">
@@ -90,7 +90,7 @@ export const DailyRewardModal: React.FC<DailyRewardModalProps> = ({
           </div>
         ) : (
           <div className="py-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-center text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5">
-            <Sparkles className="w-4 h-4" /> Aaj ka reward claim ho chuka hai! Kal wapas aayein.
+            <Sparkles className="w-4 h-4" /> Today's reward is claimed. Come back tomorrow!
           </div>
         )}
       </div>
